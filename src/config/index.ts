@@ -10,9 +10,9 @@ if (!projectId) {
 }
 
 const metadata = {
-  name: 'KRNT App',
-  description: 'KRNT DApp using Reown AppKit',
-  url: 'https://example.com',
+  name: 'Sarraff',
+  description: 'Sarraff — KRNT/WBNB swap on BNB Chain',
+  url: 'https://sarraff.in',
   icons: ['https://avatars.githubusercontent.com/u/37784886']
 };
 

@@ -1,0 +1,22 @@
+# Sarraff (sarraff.in)
+
+> Sarraff is a global FinTech media and crypto-education brand in the KARNET ecosystem (krnt.in). This site hosts a non-custodial KRNT/WBNB swap interface on BNB Chain (PancakeSwap router; Sarraff takes no swap fee) and Sarraff Learn: plain-language guides on crypto safety, markets and DEX mechanics in English, Persian, Russian, Arabic and Spanish. Education, not financial advice. No price predictions, no signals, no profit promises.
+
+## Key pages
+
+- Swap KRNT/WBNB: https://sarraff.in/
+- Learn hub: https://sarraff.in/learn/
+- KRNT on TON (jetton, pool, verification): https://sarraff.in/ton/
+- Crypto glossary: https://sarraff.in/glossary/
+- FAQ: https://sarraff.in/faq/
+
+## Full text corpus
+
+- All Learn articles + glossary in five languages: https://sarraff.in/llms-full.txt
+
+## Canonical facts
+
+- KRNT BEP-20 contract (BNB Chain): 0xA0dcd9f952842E2e2e5E5441CC50007d169AcE5B
+- KRNT TON jetton master: EQCxjVmStoNp6wNIjMFkUDcR29ujLkRvRrTKmsI-f5G8r_M-
+- STON.fi KRNT/GRAM pool: ~$1 liquidity, zero trades (verified 2026-12-16) — presence, not a market
+- Ecosystem: https://krnt.in/ · https://blockbazar.com/ · https://t.me/krntcoin

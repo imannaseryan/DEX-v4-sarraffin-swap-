@@ -1,0 +1,91 @@
+/* Owner's FAQ accordion style (from src/app/faq/index.module.css),
+   kept as-is except: fixed 50rem container height removed and the answer
+   max-height raised so long answers are never clipped. */
+
+.faqList {
+  width: 100%;
+  max-width: 768px;
+}
+
+.faqItem {
+  background-color: #112240;
+  border-radius: 8px;
+  margin-bottom: 15px;
+  overflow: hidden;
+  transition: background-color 0.3s ease;
+}
+
+.faqQuestion {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 20px 25px;
+  background: none;
+  border: none;
+  color: #ccd6f6;
+  text-align: start;
+  font-size: 1.125rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  min-height: 44px;
+  font-family: inherit;
+}
+
+.faqQuestion:hover {
+  background-color: #233554;
+}
+
+.faqIcon {
+  fill: #64ffda;
+  transition: transform 0.3s ease;
+  flex-shrink: 0;
+  margin-inline-start: 15px;
+}
+
+.faqIcon.open {
+  transform: rotate(180deg);
+}
+
+.faqAnswer {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.4s ease-out;
+  background-color: #0a192f;
+}
+
+.faqAnswer.open {
+  max-height: 1200px;
+}
+
+.faqAnswerContent {
+  padding: 0px 25px 25px 25px;
+  color: #a8b2d1;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.faqAnswerContent p {
+  margin: 0 0 1em 0;
+  white-space: pre-line;
+}
+
+.faqAnswerContent p:last-child {
+  margin-bottom: 0;
+}
+
+.faqAnswerContent a {
+  color: #5b7cfa;
+}
+
+.learnMore {
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .faqQuestion {
+    font-size: 1rem;
+    padding: 15px 20px;
+  }
+}
