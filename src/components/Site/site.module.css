@@ -1,0 +1,156 @@
+/* Subpage shell — mirrors the DEX home's presentation vars and backdrop
+   (HomePage/index.module.css .home/.bg) so every page reads as the same
+   site. Header classes themselves are imported from the HomePage module. */
+
+.page,
+.page * {
+  box-sizing: border-box;
+}
+
+.page {
+  --bg: #14151d;
+  --bg-soft: #1a1b23;
+  --panel: #23242f;
+  --card: #2c2d3a;
+  --field: rgba(20, 21, 29, 0.62);
+  --border: #3b3c4e;
+  --border-soft: rgba(139, 140, 167, 0.22);
+  --text: #f4f5fa;
+  --muted: #9a9cb3;
+  --muted-2: #7e8098;
+  --turquoise: #53f3c3;
+  --emerald: #10b981;
+  --emerald-2: #34d399;
+  --emerald-soft: rgba(16, 185, 129, 0.14);
+  --amber: #fbbf24;
+  --red: #f87171;
+
+  position: relative;
+  width: 100%;
+  min-height: 100svh;
+  overflow-x: clip;
+  padding: 0 clamp(16px, 4vw, 56px) 48px;
+  background: var(--bg-soft);
+  color: var(--text);
+  font-family: Poppins, Rubik, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14px;
+  text-align: left;
+}
+
+.page img {
+  display: block;
+  max-width: 100%;
+}
+
+.bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(720px 420px at 88% -8%, rgba(16, 185, 129, 0.13), transparent 62%),
+    radial-gradient(640px 420px at -10% 12%, rgba(83, 243, 195, 0.08), transparent 60%),
+    linear-gradient(180deg, #1a1b23 0%, #14151d 100%);
+}
+
+.main {
+  position: relative;
+  z-index: 1;
+  width: min(1320px, 100%);
+  margin: 0 auto;
+}
+
+/* ---------- Light theme (mirrors HomePage light vars) ---------- */
+
+:global(:root[data-theme='light']) .page {
+  --bg: #eef0f6;
+  --bg-soft: #f2f2f7;
+  --panel: #e8e9f1;
+  --card: #ffffff;
+  --field: rgba(255, 255, 255, 0.78);
+  --border: #d8dae6;
+  --border-soft: rgba(26, 27, 35, 0.12);
+  --text: #1a1b23;
+  --muted: #5f6178;
+  --muted-2: #7a7c92;
+  --turquoise: #078a6c;
+  --emerald: #059669;
+  --emerald-2: #10b981;
+  --emerald-soft: rgba(16, 185, 129, 0.12);
+  --amber: #b45309;
+  --red: #dc2626;
+}
+
+:global(:root[data-theme='light']) .bg {
+  background:
+    radial-gradient(720px 420px at 88% -8%, rgba(16, 185, 129, 0.12), transparent 62%),
+    radial-gradient(640px 420px at -10% 12%, rgba(83, 243, 195, 0.1), transparent 60%),
+    linear-gradient(180deg, #f7f7fa 0%, #eceef4 100%);
+}
+
+:global(html[lang='fa']) .page {
+  font-family: 'Yekan Bakh', 'Poppins', Tahoma, -apple-system, 'Segoe UI', Arial, sans-serif;
+}
+
+:global([dir='rtl']) .page {
+  text-align: right;
+}
+
+/* ---------- Footer (SiteShell subpages + homepage slim row) ---------- */
+
+.footer {
+  position: relative;
+  z-index: 1;
+  width: min(1320px, 100%);
+  margin: 36px auto 0;
+  padding: 18px 4px 2px;
+  border-top: 1px solid var(--border-soft);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 22px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.footerBrand {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.footerNav {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  margin-inline-start: auto;
+}
+
+.footerLink {
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.footerLink:hover {
+  color: var(--emerald-2);
+}
+
+.footerDisclaimer {
+  color: var(--muted-2);
+}
+
+.footer[lang='fa'] {
+  font-family: 'Yekan Bakh', 'Poppins', Tahoma, -apple-system, 'Segoe UI', Arial, sans-serif;
+}
+
+@media (max-width: 640px) {
+  .footer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .footerNav {
+    margin-inline-start: 0;
+  }
+}

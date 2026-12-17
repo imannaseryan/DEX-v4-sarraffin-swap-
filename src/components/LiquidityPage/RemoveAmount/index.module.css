@@ -1,314 +1,35 @@
-.bgIcon {
-    position: absolute;
-    top: 0px;
-    left: 0px;
-    width: 403px;
-    height: 104px;
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
 }
-.content {
-    position: absolute;
-    top: 16px;
-    left: 24px;
-    line-height: 24px;
-    display: inline-block;
-    width: 355px;
+
+.pairHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
 }
-.bottom {
-    position: absolute;
-    top: 688px;
-    left: 55px;
-    width: 403px;
-    height: 104px;
+
+.pairTokens {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  color: var(--text);
 }
-.bg {
-    position: absolute;
-    top: 0px;
-    left: 0px;
-    border-radius: 24px;
-    background-color: #2c2d3a;
-    width: 451px;
-    height: 568px;
+
+.percentBig {
+  font-size: 34px;
+  font-weight: 800;
+  color: var(--text);
+  margin: 4px 0 10px;
 }
-.text {
-    position: relative;
-    line-height: 24px;
-}
-.btn {
-    position: absolute;
-    top: 488px;
-    left: 24px;
-    border-radius: 16px;
-    background-color: #e33319;
-    width: 403px;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    box-sizing: border-box;
-}
-.mbListItemitemLeft {
-    flex: 1;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-start;
-}
-.mbListItemBasic {
-    align-self: stretch;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-start;
-}
-.title {
-    position: relative;
-    line-height: 24px;
-    font-weight: 600;
-}
-.mbListItemitemLeft1 {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-start;
-}
-.iconshare {
-    width: 100%;
-    position: relative;
-    height: 24px;
-    overflow: hidden;
-    flex-shrink: 0;
-}
-.iconWrapper {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-}
-.iconcopy {
-    width: 100%;
-    position: relative;
-    height: 24px;
-}
-.mbListItemitemRight {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
-}
-.mbListItemBasic1 {
-    align-self: stretch;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 10px;
-    font-size: 16px;
-    color: #fff;
-}
-.pool {
-    align-self: stretch;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: flex-start;
-    gap: 8px;
-}
-.title1 {
-    flex: 1;
-    position: relative;
-    line-height: 24px;
-    font-weight: 600;
-}
-.mbListItemBasic3 {
-    align-self: stretch;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-start;
-    font-size: 16px;
-    color: #fff;
-}
-.content1 {
-    position: absolute;
-    top: 244px;
-    left: 24px;
-    border-radius: 16px;
-    border: 1px solid #3b3c4e;
-    box-sizing: border-box;
-    width: 403px;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: flex-start;
-    padding: 16px;
-    gap: 16px;
-    text-align: left;
-    font-size: 14px;
-    color: #8b8ca7;
-}
-.available0 {
-    position: relative;
-    text-decoration: underline;
-    line-height: 24px;
-}
-.title2 {
-    width: 403px;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-end;
-}
-.iconiconarrowDown {
-    position: absolute;
-    top: calc(50% - 12px);
-    right: 16px;
-    width: 24px;
-    height: 24px;
-}
-.label {
-    position: absolute;
-    top: calc(50% - 12px);
-    left: 48px;
-    line-height: 24px;
-    font-weight: 600;
-}
-.iconeth {
-    position: absolute;
-    top: calc(50% - 12px);
-    left: 16px;
-    width: 24px;
-    height: 24px;
-}
-.dropdown {
-    width: 159px;
-    position: relative;
-    border-radius: 16px 0px 0px 16px;
-    background-color: rgba(0, 0, 0, 0);
-    height: 56px;
-    overflow: hidden;
-    flex-shrink: 0;
-}
-.label1 {
-    position: relative;
-    line-height: 28px;
-}
-.input {
-    flex: 1;
-    background-color: rgba(0, 0, 0, 0);
-    height: 56px;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    justify-content: center;
-    padding: 16px;
-    box-sizing: border-box;
-    font-size: 20px;
-    color: #8b8ca7;
-    font-family: Rubik;
-}
-.inputGroupwDropdown {
-    width: 403px;
-    border-radius: 16px;
-    border: 1px solid #3b3c4e;
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: row;
-    align-items: flex-start;
-    justify-content: flex-start;
-    text-align: left;
-    color: #fff;
-}
-.pay {
-    position: absolute;
-    top: 140px;
-    left: 24px;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: flex-start;
-    gap: 8px;
-    font-size: 14px;
-    color: #8b8ca7;
-}
-.tabItemstyle2Itemlarge {
-    flex: 1;
-    border-radius: 16px;
-    background-color: #3b3c4e;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-    padding: 12px 16px;
-}
-.tabItemstyle2Itemlarge1 {
-    flex: 1;
-    border-radius: 16px;
-    background-color: #fff;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-    padding: 12px 16px;
-    color: #e33319;
-}
-.tabsStyle2 {
-    position: absolute;
-    top: 68px;
-    left: 24px;
-    border-radius: 16px;
-    background-color: #3b3c4e;
-    width: 403px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: row;
-    align-items: flex-start;
-    justify-content: flex-start;
-    text-align: left;
-}
-.iconiconarrowLeft2 {
-    width: 24px;
-    position: relative;
-    height: 24px;
-}
-.iconshare1 {
-    width: 24px;
-    position: relative;
-    height: 24px;
-    overflow: hidden;
-    flex-shrink: 0;
-}
-.titleicon {
-    position: absolute;
-    top: 24px;
-    left: 24px;
-    width: 403px;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    padding: 2px 0px;
-    box-sizing: border-box;
-    gap: 0px;
-}
-.card {
-    position: absolute;
-    top: 128px;
-    left: 37px;
-    width: 451px;
-    height: 568px;
-    text-align: center;
-    font-size: 16px;
-    color: #fff;
-}
-.right {
-    width: 38%;
-    position: relative;
-    background-color: #23242f;
-    height: 900px;
-    text-align: left;
-    font-size: 14px;
-    color: #8b8ca7;
-    font-family: Poppins;
+
+.range {
+  width: 100%;
+  margin-top: 12px;
+  accent-color: var(--emerald);
 }

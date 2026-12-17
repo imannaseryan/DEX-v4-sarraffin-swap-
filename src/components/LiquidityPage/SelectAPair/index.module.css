@@ -1,142 +1,87 @@
-.bg {
-    position: absolute;
-    top: 0px;
-    left: 0px;
-    border-radius: 24px;
-    background-color: #2c2d3a;
-    width: 451px;
-    height: 552px;
+.search {
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 10px;
+  padding: 0 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  outline: 0;
+  background: var(--field);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  box-sizing: border-box;
 }
-.iconiconarrowLeft2 {
-    width: 24px;
-    position: relative;
-    height: 24px;
+
+.search:focus {
+  border-color: rgba(52, 211, 153, 0.55);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.13);
 }
-.title {
-    position: relative;
-    line-height: 28px;
-    font-weight: 600;
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 340px;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
-.titleicon {
-    position: absolute;
-    top: 24px;
-    left: 24px;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 8px;
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  text-align: start;
+  cursor: pointer;
 }
-.label {
-    position: absolute;
-    top: calc(50% - 12px);
-    left: 48px;
-    line-height: 24px;
+
+.row:hover:not(:disabled) {
+  background: var(--field);
 }
-.iconsearch {
-    position: absolute;
-    top: calc(50% - 12px);
-    left: 16px;
-    width: 24px;
-    height: 24px;
+
+.row:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
-.input {
-    position: absolute;
-    top: 68px;
-    left: 24px;
-    border-radius: 16px;
-    background-color: rgba(0, 0, 0, 0);
-    border: 1px solid #3b3c4e;
-    box-sizing: border-box;
-    width: 403px;
-    height: 56px;
-    overflow: hidden;
-    font-size: 14px;
-    color: #8b8ca7;
+
+.rowActive {
+  background: var(--emerald-soft);
 }
-.iconftr {
-    width: 100%;
-    position: relative;
-    border-radius: 100px;
-    height: 40px;
-    overflow: hidden;
-    flex-shrink: 0;
+
+.rowText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
 }
-.iconWrapper {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
+
+.rowSymbol {
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.title1 {
-    flex: 1;
-    position: relative;
-    line-height: 24px;
-    font-weight: 600;
+
+.rowName {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.mbListItemitemLeft {
-    flex: 1;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 8px;
-}
-.paragraph {
-    position: relative;
-    line-height: 24px;
-}
-.mbListItemitemRight {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-end;
-    text-align: right;
-    font-size: 14px;
-    color: #8b8ca7;
-}
-.mbListItemBasic {
-    width: 403px;
-    background-color: rgba(0, 0, 0, 0);
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-start;
-    padding: 16px;
-    box-sizing: border-box;
-    gap: 10px;
-}
-.iconeth {
-    width: 100%;
-    position: relative;
-    height: 40px;
-    overflow: hidden;
-    flex-shrink: 0;
-}
-.listTokens {
-    position: absolute;
-    top: 132px;
-    left: 24px;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: flex-start;
-    font-size: 16px;
-}
-.selectAPair {
-    position: absolute;
-    top: 128px;
-    left: 37px;
-    width: 451px;
-    height: 564px;
-}
-.right {
-    width: 38%;
-    position: relative;
-    background-color: #23242f;
-    height: 900px;
-    text-align: left;
-    font-size: 18px;
-    color: #fff;
-    font-family: Poppins;
+
+.importBox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 8px;
 }

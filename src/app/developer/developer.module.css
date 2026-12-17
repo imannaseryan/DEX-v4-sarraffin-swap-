@@ -1,0 +1,41 @@
+/* Developer page — clean-ui vars from SiteShell .page. */
+
+.wrap {
+  width: min(760px, 100%);
+  margin: 28px auto 0;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border-soft);
+  border-radius: 24px;
+  padding: clamp(22px, 4vw, 36px);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(14px);
+}
+
+.badge {
+  display: inline-block;
+  background: var(--emerald-soft);
+  color: var(--emerald-2);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+
+.panel h1 {
+  margin: 0 0 10px;
+  font-size: clamp(26px, 4vw, 36px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.panel p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.7;
+  max-width: 600px;
+}
