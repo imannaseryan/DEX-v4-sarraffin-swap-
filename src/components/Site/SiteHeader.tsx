@@ -122,7 +122,7 @@ export function SiteFooter({ lang: langProp }: { lang?: UiLang }) {
         <Link href={lang === 'fa' ? '/fa/articles/' : lang === 'ru' ? '/ru/articles/' : '/articles/'} className={siteStyles.footerLink}>
           {f.articles}
         </Link>
-        <Link href="/faq/" className={siteStyles.footerLink}>
+        <Link href={lang === 'fa' ? '/fa/faq/' : lang === 'ru' ? '/ru/faq/' : '/faq/'} className={siteStyles.footerLink}>
           {f.faq}
         </Link>
       </nav>
