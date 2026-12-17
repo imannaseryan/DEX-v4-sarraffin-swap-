@@ -25,7 +25,7 @@ import WalletTag from '../Wallet/WalletTag';
 function TokenGlyph({ token }: { token: TokenInfo }) {
   // Keep the owner's own icons for the default pair.
   if (token.symbol === 'KRNT') {
-    return <Image className={styles.iconbase3} width={24} height={24} sizes="100vw" alt="" src="homePage/icon/logo.svg" />;
+    return <Image className={styles.iconbase3} width={24} height={24} sizes="100vw" alt="" src="/homePage/icon/logo.svg" />;
   }
   if (token.symbol === 'WBNB') {
     return <Image className={styles.iconbase3} width={24} height={24} sizes="100vw" alt="" src="liquidityPage/icon/ETH.svg" />;
@@ -233,7 +233,7 @@ const HomePage: NextPage = () => {
       <div className={styles.bg} />
       <div className={styles.menu}>
         <div className={styles.logo}>
-          <Image className={styles.photo2021110817252} width={55} height={56.2} sizes="100vw" alt="" src="/logo.png" />
+          <Image className={styles.photo2021110817252} width={55} height={56.2} sizes="100vw" alt="" src="/logo-v2.png" />
           <b className={styles.kiba}>SARRAFF.in</b>
         </div>
         <div className={styles.menu1}>

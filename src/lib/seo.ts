@@ -79,7 +79,7 @@ export function organizationLd() {
     '@type': 'Organization',
     name: 'Sarraff',
     url: `${SITE_URL}/`,
-    logo: `${SITE_URL}/logo.png`,
+    logo: `${SITE_URL}/logo-v2.png`,
     description:
       'Sarraff is a global FinTech media and crypto-education brand in the KARNET ecosystem, with a non-custodial KRNT/WBNB swap interface on BNB Chain. Education, not financial advice.',
     sameAs: [

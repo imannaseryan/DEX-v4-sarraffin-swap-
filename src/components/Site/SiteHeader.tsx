@@ -42,7 +42,7 @@ export default function SiteHeader({ active, lang: forcedLang }: { active: SiteS
   return (
     <div className={homeStyles.menu}>
       <Link href="/" className={homeStyles.logo} style={{ textDecoration: 'none', color: 'inherit' }}>
-        <Image className={homeStyles.photo2021110817252} width={55} height={56.2} sizes="100vw" alt="" src="/logo.png" />
+        <Image className={homeStyles.photo2021110817252} width={55} height={56.2} sizes="100vw" alt="" src="/logo-v2.png" />
         <b className={homeStyles.kiba}>SARRAFF.in</b>
       </Link>
       <div className={homeStyles.menu1}>

@@ -144,6 +144,7 @@ export interface PinnedToken {
   symbol: string;
   name: string;
   decimals: number;
+  logoURI?: string;
 }
 
 /**
@@ -159,6 +160,7 @@ export const PINNED_TOKENS: PinnedToken[] = [
     symbol: 'KRNT',
     name: 'KARNET',
     decimals: 18,
+    logoURI: '/tokens/krnt-v2.png',
   },
   {
     chain: 'ton',
@@ -166,6 +168,7 @@ export const PINNED_TOKENS: PinnedToken[] = [
     symbol: 'KRNT',
     name: 'KARNET (jetton)',
     decimals: 9,
+    logoURI: '/tokens/krnt-v2.png',
   },
 ];
 

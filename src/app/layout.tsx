@@ -16,6 +16,10 @@ export const metadata: Metadata = {
   description:
     "Sarraff is a FinTech media and crypto-education brand in the KARNET ecosystem, with a non-custodial KRNT/WBNB swap interface on BNB Chain. Education, not financial advice.",
   ...(IS_PREVIEW ? { robots: { index: false, follow: false } } : {}),
+  icons: {
+    icon: "/favicon.ico",
+    apple: "/apple-touch-icon.png",
+  },
 };
 
 // Static export (Cloudflare Pages): no request headers at render time, so

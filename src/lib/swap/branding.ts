@@ -26,7 +26,7 @@ export const SWAP_BRAND = {
   /** Integrator name reported to wallet connectors / aggregators. */
   integratorName: 'Sarraff',
   /** Logo path on this site (also the TON Connect manifest icon source). */
-  logoPath: '/logo.png',
+  logoPath: '/logo-v2.png',
   /** Canonical site origin, no trailing slash. */
   siteUrl: 'https://sarraff.in',
 
@@ -55,7 +55,7 @@ export const SWAP_BRAND = {
   tonConnect: {
     name: 'Sarraff',
     manifestUrl: 'https://sarraff.in/tonconnect-manifest.json',
-    iconUrl: 'https://sarraff.in/logo.png',
+    iconUrl: 'https://sarraff.in/logo-v2.png',
     termsOfUseUrl: 'https://sarraff.in/faq/',
     privacyPolicyUrl: 'https://sarraff.in/faq/',
   },

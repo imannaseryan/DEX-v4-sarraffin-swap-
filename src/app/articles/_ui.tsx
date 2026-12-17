@@ -331,7 +331,7 @@ export function articleLd(lang: ArticleLang, article: Article) {
       '@type': 'Organization',
       name: 'Sarraff',
       url: 'https://sarraff.in/',
-      logo: { '@type': 'ImageObject', url: 'https://sarraff.in/logo.png' },
+      logo: { '@type': 'ImageObject', url: 'https://sarraff.in/logo-v2.png' },
     },
   };
 }

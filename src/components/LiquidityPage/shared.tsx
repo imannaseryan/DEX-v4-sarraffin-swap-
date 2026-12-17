@@ -10,7 +10,7 @@ export function TokenGlyph({ token }: { token: TokenInfo }) {
   if (token.symbol === 'KRNT') {
     return (
       <span className={styles.tokenGlyph}>
-        <Image width={24} height={24} sizes="100vw" alt="" src="homePage/icon/logo.svg" />
+        <Image width={24} height={24} sizes="100vw" alt="" src="/homePage/icon/logo.svg" />
       </span>
     );
   }
