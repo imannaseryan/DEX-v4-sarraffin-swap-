@@ -1,98 +1,55 @@
-import type { NextPage } from 'next';
-import Image from "next/image";
+"use client";
+
+// Pool state line for the selected pair: exists (with reserves + address),
+// new (will be created by the first deposit), or unavailable.
+import { formatAmount, shortenAddress } from '@/lib/swap/format';
+import type { TokenInfo } from '@/lib/swap/types';
+import type { LiqCopy } from '@/lib/liquidity/copy';
+import type { PoolState } from '@/lib/liquidity/types';
+import { DetailRow } from '../shared';
+import shared from '../shared.module.css';
 import styles from './index.module.css';
 
-
-const SelectAPool:NextPage = () => {
-  	return (
-    		<div className={styles.right}>
-      			<div className={styles.card}>
-        				<div className={styles.bg} />
-        				<div className={styles.cartLiquidity}>
-          					<div className={styles.bg1} />
-          					<div className={styles.title}>
-            						<div className={styles.x75c2ff34}>0x75c2...ff34</div>
-            						<Image className={styles.iconcheckSelect} width={24} height={24} sizes="100vw" alt="" src="liquidityPage/selectAPool/icon/check-select.svg" />
-          					</div>
-          					<div className={styles.chart}>
-            						<Image className={styles.chartIcon} width={82} height={82} sizes="100vw" alt="" src="liquidityPage/selectAPool/icon/chart.svg" />
-            						<div className={styles.note}>
-              							<div className={styles.texttext}>
-                								<div className={styles.iconWrapper}>
-                  									<div className={styles.iconcolorDot}>
-                    										<Image className={styles.vectorIcon} width={6} height={6} sizes="100vw" alt="" src="liquidityPage/selectAPool/icon/vector1.svg" />
-                  									</div>
-                								</div>
-                								<div className={styles.text}>9,577.514455 ETH (68.65%)</div>
-              							</div>
-              							<div className={styles.texttext}>
-                								<div className={styles.iconWrapper}>
-                  									<div className={styles.iconcolorDot}>
-                    										<Image className={styles.vectorIcon} width={6} height={6} sizes="100vw" alt="" src="liquidityPage/selectAPool/icon/vector2.svg" />
-                  									</div>
-                								</div>
-                								<div className={styles.text}>10,831,937.7876 USDC (13.35%)</div>
-              							</div>
-            						</div>
-          					</div>
-          					<div className={styles.dividerhorizontal} />
-          					<div className={styles.content}>
-            						<div className={styles.mbListItemBasic}>
-              							<div className={styles.mbListItemitemLeft}>
-                								<div className={styles.iconWrapper2}>
-                  									<Image className={styles.iconiconarrowTop} width={24} height={24} sizes="100vw" alt="" src="liquidityPage/selectAPool/icon/2.svg" />
-                								</div>
-                								<div className={styles.text}>Single</div>
-              							</div>
-              							<div className={styles.mbListItemitemRight}>
-                								<div className={styles.text}>More</div>
-                								<div className={styles.iconWrapper2}>
-                  									<Image className={styles.iconiconarrowTop} width={24} height={24} sizes="100vw" alt="" src="liquidityPage/selectAPool/icon/icon-wrapper.svg" />
-                								</div>
-              							</div>
-            						</div>
-            						<div className={styles.list}>
-              							<div className={styles.mbListItemBasic1}>
-                								<div className={styles.mbListItemitemLeft1}>
-                  									<div className={styles.text}>Single token market making</div>
-                								</div>
-              							</div>
-              							<div className={styles.mbListItemBasic1}>
-                								<div className={styles.mbListItemitemLeft1}>
-                  									<div className={styles.text}>Fee Rate = 0%</div>
-                								</div>
-              							</div>
-              							<div className={styles.mbListItemBasic1}>
-                								<div className={styles.mbListItemitemLeft1}>
-                  									<div className={styles.text}>Slippage Coefficient = 0.8</div>
-                								</div>
-              							</div>
-              							<div className={styles.mbListItemBasic}>
-                								<div className={styles.mbListItemitemLeft1}>
-                  									<div className={styles.text}>Created by 0x95c4...1cb0</div>
-                								</div>
-                								<div className={styles.mbListItemitemRight1}>
-                  									<div className={styles.text}>2020/8/7</div>
-                								</div>
-              							</div>
-            						</div>
-          					</div>
-        				</div>
-        				<div className={styles.input}>
-          					<div className={styles.label}>Enter pool address</div>
-          					<Image className={styles.iconsearch} width={24} height={24} sizes="100vw" alt="" src="liquidityPage/selectAPool/icon/search.svg" />
-        				</div>
-        				<div className={styles.titleicon}>
-          					<Image className={styles.iconWrapper} width={24} height={24} sizes="100vw" alt="" src="liquidityPage/selectAPool/icon/arrow-left-2.svg" />
-          					<div className={styles.title1}>Select A Pool</div>
-        				</div>
-        				<div className={styles.pLink}>
-          					<span>{`If the pool is not suitable, you can `}</span>
-          					<span className={styles.create}>create</span>
-          					<span> one</span>
-        				</div>
-      			</div>
-    		</div>);
-};
-
-export default SelectAPool;
+export default function SelectAPool({
+  pool,
+  tokenA,
+  tokenB,
+  explorerAddress,
+  copy,
+}: {
+  pool: PoolState;
+  tokenA: TokenInfo;
+  tokenB: TokenInfo;
+  explorerAddress: (addr: string) => string;
+  copy: LiqCopy;
+}) {
+  return (
+    <div className={styles.poolBox} aria-live="polite">
+      <div className={styles.poolHead}>
+        <span className={shared.label}>{copy.selectPool}</span>
+        {pool.status === 'loading' && <span className={shared.badge}>{copy.poolLoading}</span>}
+        {pool.status === 'exists' && <span className={shared.badge}>{copy.poolExists}</span>}
+        {pool.status === 'new' && <span className={`${shared.badge} ${shared.badgeAmber}`}>{copy.poolNew}</span>}
+        {pool.status === 'error' && <span className={`${shared.badge} ${shared.badgeAmber}`}>{copy.poolLoading}</span>}
+      </div>
+      {pool.status === 'exists' && pool.reserveA !== undefined && pool.reserveB !== undefined && (
+        <>
+          <DetailRow label={copy.poolReserves}>
+            <span dir="ltr">
+              {formatAmount(pool.reserveA, tokenA.decimals, 4)} {tokenA.symbol} · {formatAmount(pool.reserveB, tokenB.decimals, 4)}{' '}
+              {tokenB.symbol}
+            </span>
+          </DetailRow>
+          {pool.pair && (
+            <DetailRow label={copy.poolAddress}>
+              <a href={explorerAddress(pool.pair)} target="_blank" rel="noreferrer" dir="ltr">
+                {shortenAddress(pool.pair, 8, 6)}
+              </a>
+            </DetailRow>
+          )}
+        </>
+      )}
+      {pool.status === 'new' && <div className={shared.warn}>{copy.newPoolWarn}</div>}
+    </div>
+  );
+}

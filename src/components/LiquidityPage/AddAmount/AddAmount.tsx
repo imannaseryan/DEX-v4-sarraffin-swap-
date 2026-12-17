@@ -1,88 +1,126 @@
-import type { NextPage } from 'next';
-import Image from "next/image";
+"use client";
+
+// The two deposit amount fields (owner's AddAmount role): token buttons open
+// the pair picker, balances + Max on each side, ratio auto-fill is driven by
+// the parent through onAmountA/onAmountB.
+import { formatAmount, sanitizeAmountInput } from '@/lib/swap/format';
+import type { TokenInfo } from '@/lib/swap/types';
+import type { LiqCopy } from '@/lib/liquidity/copy';
+import { TokenGlyph } from '../shared';
+import shared from '../shared.module.css';
 import styles from './index.module.css';
 
+function AmountRow({
+  token,
+  amount,
+  balance,
+  label,
+  ariaLabel,
+  onAmount,
+  onPickToken,
+  onMax,
+  copy,
+}: {
+  token: TokenInfo;
+  amount: string;
+  balance: bigint | null;
+  label: string;
+  ariaLabel: string;
+  onAmount: (v: string) => void;
+  onPickToken: () => void;
+  onMax: () => void;
+  copy: LiqCopy;
+}) {
+  return (
+    <div className={styles.rowWrap}>
+      <div className={styles.rowHead}>
+        <span className={shared.label}>{label}</span>
+        <span className={styles.balance}>
+          {copy.available}:{' '}
+          <span dir="ltr">{balance === null ? '—' : formatAmount(balance, token.decimals, 6)}</span>
+          {balance !== null && balance > 0n && (
+            <button type="button" className={shared.maxBtn} onClick={onMax}>
+              {copy.max}
+            </button>
+          )}
+        </span>
+      </div>
+      <div className={shared.field}>
+        <input
+          className={shared.amountInput}
+          value={amount}
+          onChange={(e) => onAmount(sanitizeAmountInput(e.target.value))}
+          placeholder="0.0"
+          inputMode="decimal"
+          aria-label={ariaLabel}
+          dir="ltr"
+        />
+        <button type="button" className={shared.tokenBtn} onClick={onPickToken} aria-label={`${copy.selectToken}: ${token.symbol}`}>
+          <TokenGlyph token={token} />
+          {token.symbol}
+          <span aria-hidden="true">▾</span>
+        </button>
+      </div>
+    </div>
+  );
+}
 
-const AddAmount:NextPage = () => {
-  	return (
-    		<div className={styles.right}>
-      			<div className={styles.card}>
-        				<div className={styles.bg} />
-        				<div className={styles.btn}>
-          					<b className={styles.text}>Enter An Amount</b>
-        				</div>
-        				<div className={styles.form}>
-          					<div className={styles.pay}>
-            						<div className={styles.title}>
-              							<div className={styles.available500}>Available: 500</div>
-            						</div>
-            						<div className={styles.inputGroupwDropdown}>
-              							<div className={styles.dropdown}>
-                								<Image className={styles.iconiconarrowDown} width={24} height={24} sizes="100vw" alt="" src="liquidityPage/addAmount/icon/arrow-down.svg" />
-                								<div className={styles.label}>FTR</div>
-                								<Image className={styles.iconftr} width={24} height={24} sizes="100vw" alt="" src="liquidityPage/addAmount/icon/ftr.svg" />
-              							</div>
-              							<div className={styles.input}>
-                								<b className={styles.text1}>400</b>
-              							</div>
-            						</div>
-          					</div>
-          					<Image className={styles.iconplus3} width={24} height={24} sizes="100vw" alt="" src="liquidityPage/addAmount/icon/Group.svg" />
-          					<div className={styles.receive}>
-            						<div className={styles.title}>
-              							<div className={styles.available500}>Available: 1,200</div>
-            						</div>
-            						<div className={styles.inputGroupwDropdown}>
-              							<div className={styles.dropdown}>
-                								<Image className={styles.iconiconarrowDown} width={24} height={24} sizes="100vw" alt="" src="liquidityPage/addAmount/icon/arrow-down.svg" />
-                								<div className={styles.label}>BUSD</div>
-                								<Image className={styles.iconbusd} width={24} height={24} sizes="100vw" alt="" src="liquidityPage/addAmount/icon/BUSD.svg" />
-              							</div>
-              							<div className={styles.input1}>
-                								<div className={styles.tab}> 129,16706043</div>
-              							</div>
-            						</div>
-          					</div>
-        				</div>
-        				<div className={styles.tabsStyle2}>
-          					<div className={styles.tabItemstyle2Itemlarge}>
-            						<div className={styles.tab}>Add</div>
-          					</div>
-          					<div className={styles.tabItemstyle2Itemlarge1}>
-            						<div className={styles.tab}>Remove</div>
-          					</div>
-        				</div>
-        				<div className={styles.titleicon}>
-          					<Image className={styles.iconiconarrowLeft2} width={24} height={24} sizes="100vw" alt="" src="liquidityPage/addAmount/icon/vector.svg" />
-          					<Image className={styles.iconshare} width={24} height={24} sizes="100vw" alt="" src="liquidityPage/addAmount/icon/Group1.svg" />
-        				</div>
-        				<div className={styles.content}>
-          					<div className={styles.mbListItemBasic}>
-            						<div className={styles.mbListItemitemLeft}>
-              							<div className={styles.text}>Support single-token supply</div>
-            						</div>
-            						<div className={styles.mbListItemitemRight}>
-              							<div className={styles.text}>More</div>
-              							<div className={styles.iconWrapper}>
-                								<Image className={styles.iconiconarrowTop} width={24} height={24} sizes="100vw" alt="" src="liquidityPage/addAmount/icon/arrow-left-2.svg" />
-              							</div>
-            						</div>
-          					</div>
-          					<div className={styles.list}>
-            						<div className={styles.mbListItemBasic1}>
-              							<div className={styles.mbListItemitemLeft}>
-                								<div className={styles.text}>My Liquidity (share 2.45%)</div>
-              							</div>
-            						</div>
-            						<div className={styles.mbListItemBasic2}>
-              							<div className={styles.mbListItemitemLeft}>
-                								<div className={styles.title2}>100 FTR /  129,16706043 BUSD</div>
-              							</div>
-            						</div>
-          					</div>
-        				</div>
-      			</div>
-    		</div>);
-};
-
-export default AddAmount;
+export default function AddAmount({
+  tokenA,
+  tokenB,
+  amountA,
+  amountB,
+  balanceA,
+  balanceB,
+  onAmountA,
+  onAmountB,
+  onPickA,
+  onPickB,
+  onMaxA,
+  onMaxB,
+  copy,
+}: {
+  tokenA: TokenInfo;
+  tokenB: TokenInfo;
+  amountA: string;
+  amountB: string;
+  balanceA: bigint | null;
+  balanceB: bigint | null;
+  onAmountA: (v: string) => void;
+  onAmountB: (v: string) => void;
+  onPickA: () => void;
+  onPickB: () => void;
+  onMaxA: () => void;
+  onMaxB: () => void;
+  copy: LiqCopy;
+}) {
+  return (
+    <div className={styles.wrap}>
+      <AmountRow
+        token={tokenA}
+        amount={amountA}
+        balance={balanceA}
+        label={copy.tokenA}
+        ariaLabel={copy.amountA}
+        onAmount={onAmountA}
+        onPickToken={onPickA}
+        onMax={onMaxA}
+        copy={copy}
+      />
+      <div className={styles.plus} aria-hidden="true">
+        +
+      </div>
+      <AmountRow
+        token={tokenB}
+        amount={amountB}
+        balance={balanceB}
+        label={copy.tokenB}
+        ariaLabel={copy.amountB}
+        onAmount={onAmountB}
+        onPickToken={onPickB}
+        onMax={onMaxB}
+        copy={copy}
+      />
+    </div>
+  );
+}

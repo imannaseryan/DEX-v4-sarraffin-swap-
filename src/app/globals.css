@@ -26,29 +26,146 @@
   font-style: normal;
 }
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Russian: Rubik variable subsets with Cyrillic coverage (Poppins has
+   no Cyrillic, so RU text leads with Rubik). */
+@font-face {
+  font-family: 'Rubik';
+  src: url('../../public/fonts/Rubik-Cyrillic.woff2') format('woff2');
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: 'Rubik';
+  src: url('../../public/fonts/Rubik-CyrillicExt.woff2') format('woff2');
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: 'Rubik';
+  src: url('../../public/fonts/Rubik-Latin.woff2') format('woff2');
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Phase 2: Yekan Bakh for Persian UI text. */
+@font-face {
+  font-family: 'Yekan Bakh';
+  src: url('../../public/fonts/YekanBakh-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Yekan Bakh';
+  src: url('../../public/fonts/YekanBakh-Regular.ttf') format('truetype');
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Phase 2 theme tokens. Dark values are the owner's original palette,
+   byte-identical to Phase 1; light only swaps token values (same layout). */
+:root,
+:root[data-theme='dark'] {
+  --background: #1a1b23;
+  --foreground: #ffffff;
+  --sf-bg: #1a1b23;
+  --sf-panel: #23242f;
+  --sf-card: #2c2d3a;
+  --sf-border: #3b3c4e;
+  --sf-text: #ffffff;
+  --sf-muted: #8b8ca7;
+  --sf-faint: #4f5069;
+  --sf-accent: #e33319;
+  --sf-green: #53f3c3;
+  --sf-qvalue: #ccd0e0;
+  --sf-amber: #ffd88a;
+  --sf-redsoft: #ffb3b5;
+  --sf-greensoft: #b8ffe9;
+  --sf-input-text: #8b8ca7;
+  --sf-input-mobile-text: #ffffff;
+  --sf-panel-bg: rgba(35, 36, 47, 0.94);
+  --sf-pill-bg: rgba(35, 36, 47, 0.72);
+  --sf-shadow: rgba(0, 0, 0, 0.35);
+  --sf-shadow-strong: rgba(0, 0, 0, 0.45);
+  --sf-logo-shadow: 2px 2px 5px rgba(239, 239, 239, 0.5);
+  --sf-faq-bg: #0a192f;
+  --sf-faq-card: #112240;
+  --sf-faq-hover: #233554;
+  --sf-faq-title: #e6f1ff;
+  --sf-faq-text: #ccd6f6;
+  --sf-faq-muted: #a8b2d1;
+  --sf-faq-accent: #64ffda;
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --background: #f2f2f7;
+  --foreground: #1a1b23;
+  --sf-bg: #f2f2f7;
+  --sf-panel: #e8e9f1;
+  --sf-card: #ffffff;
+  --sf-border: #d8dae6;
+  --sf-text: #1a1b23;
+  --sf-muted: #6d6f85;
+  --sf-faint: #9a9cb0;
+  --sf-accent: #e33319;
+  --sf-green: #078a6c;
+  --sf-qvalue: #2c2d3a;
+  --sf-amber: #9a6a00;
+  --sf-redsoft: #c81e1e;
+  --sf-greensoft: #078a6c;
+  --sf-input-text: #2c2d3a;
+  --sf-input-mobile-text: #1a1b23;
+  --sf-panel-bg: rgba(255, 255, 255, 0.94);
+  --sf-pill-bg: rgba(242, 242, 247, 0.85);
+  --sf-shadow: rgba(26, 27, 35, 0.12);
+  --sf-shadow-strong: rgba(26, 27, 35, 0.18);
+  --sf-logo-shadow: 2px 2px 5px rgba(26, 27, 35, 0.18);
+  --sf-faq-bg: #f2f2f7;
+  --sf-faq-card: #ffffff;
+  --sf-faq-hover: #e8e9f1;
+  --sf-faq-title: #1a1b23;
+  --sf-faq-text: #2c2d3a;
+  --sf-faq-muted: #6d6f85;
+  --sf-faq-accent: #078a6c;
+  color-scheme: light;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: 'Poppins', 'Rubik', sans-serif;
+  --font-sans: 'Poppins', 'Rubik', Tahoma, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 html, body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+}
+
+/* Persian: Yekan Bakh everywhere except LTR numeric/token runs. */
+html[lang='fa'] body {
+  font-family: 'Yekan Bakh', 'Poppins', Tahoma, -apple-system, 'Segoe UI', Arial, sans-serif;
+}
+
+html[lang='fa'] [dir='ltr'] {
+  font-family: 'Poppins', 'Rubik', Tahoma, -apple-system, 'Segoe UI', Arial, sans-serif;
+}
+
+/* Russian: Rubik leads (Cyrillic coverage), Poppins stays for Latin runs. */
+html[lang='ru'] body {
+  font-family: 'Rubik', 'Poppins', -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
 }
 
 @import "tailwindcss";

@@ -1,0 +1,13 @@
+# Sarraff
+
+> Sarraff (sarraff.in) is a FinTech media and crypto-education brand in the KARNET ecosystem. Its DEX page offers non-custodial token swaps across BNB Chain, Ethereum, Polygon, Arbitrum, Base, Optimism, Avalanche, TON and Solana, with Bitcoin and Tron as cross-chain destinations. Quotes are aggregated live from PancakeSwap, STON.fi, DeDust, 0x, Rango and Jupiter; every quote discloses price impact, minimum received, network fee and the Sarraff integrator fee (0.25% on standard pairs, 0% on KRNT pairs). Education, not financial advice.
+
+## Pages
+
+- [Sarraff DEX — swap](https://sarraff.in/): non-custodial multi-chain swap interface. Default pair KRNT/WBNB on BNB Chain. KRNT BEP-20 contract: 0xA0dcd9f952842E2e2e5E5441CC50007d169AcE5B. KRNT TON jetton master: EQCxjVmStoNp6wNIjMFkUDcR29ujLkRvRrTKmsI-f5G8r_M-.
+- [FAQ](https://sarraff.in/faq/): how the swap works, fees, wallets and safety.
+
+## Ecosystem
+
+- [KARNET](https://krnt.in/): venture studio and investment ecosystem behind KRNT.
+- [BlockBazar](https://blockbazar.com/): digital-products store accepting crypto payments.

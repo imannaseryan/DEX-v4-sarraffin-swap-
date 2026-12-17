@@ -1,39 +1,42 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { headers } from "next/headers";
-import { cookieToInitialState } from "wagmi";
-import { config } from "@/config";
 import Web3ModalProvider from "@/context";
+import { IS_PREVIEW, SITE_URL } from "@/lib/seo";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+// Fonts are the site's own local Poppins/Rubik files (see globals.css
+// @font-face); the previous next/font/google Geist loading was dropped so
+// the static export builds without a Google Fonts fetch.
 
 export const metadata: Metadata = {
-  title: "SARRAFF.in",
-  description: "sarraffin",
-}
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "Sarraff — Swap KRNT on BNB Chain",
+    template: "%s — Sarraff",
+  },
+  description:
+    "Sarraff is a FinTech media and crypto-education brand in the KARNET ecosystem, with a non-custodial KRNT/WBNB swap interface on BNB Chain. Education, not financial advice.",
+  ...(IS_PREVIEW ? { robots: { index: false, follow: false } } : {}),
+};
 
-export default async function RootLayout({
+// Static export (Cloudflare Pages): no request headers at render time, so
+// wagmi starts from its client-side persisted state instead of cookies.
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const cookieHeader = (await headers()).get("cookie");
-  const initialState = cookieToInitialState(config, cookieHeader ?? undefined);
   return (
-    <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        <Web3ModalProvider initialState={initialState}>{children}</Web3ModalProvider>
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
+      <body className="antialiased">
+        {/* Phase 2: apply stored language/theme before first paint.
+            Defaults stay the owner's originals: EN + dark. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){try{var q=new URLSearchParams(location.search);var l=q.get('lang')||localStorage.getItem('sarraff-lang');var t=q.get('theme')||localStorage.getItem('sarraff-theme');var d=document.documentElement;if(l==='fa'||l==='en'||l==='ru'){d.lang=l;d.dir=l==='fa'?'rtl':'ltr';}if(t==='light'||t==='dark'){d.dataset.theme=t;}}catch(e){}})();",
+          }}
+        />
+        <Web3ModalProvider>{children}</Web3ModalProvider>
       </body>
     </html>
   );

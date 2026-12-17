@@ -2,177 +2,231 @@
 
 import type { NextPage } from 'next';
 import Image from 'next/image';
-import { useEffect, useState } from 'react';
-import type { ComponentType } from 'react';
-import { Contract, JsonRpcProvider, BrowserProvider, formatUnits, parseUnits, Eip1193Provider } from 'ethers';
+import { useEffect, useRef, useState } from 'react';
 import styles from './index.module.css';
-import { useAccount } from 'wagmi';
 import ButtonFaq from '../ButtonElement/ButtonFaq';
 import Link from 'next/link';
-// Typed alias for the web component to satisfy TS JSX types
-const W3mButton: ComponentType<any> = 'w3m-button' as unknown as ComponentType<any>;
+import { useSwapEngine } from '../Swap/useSwapEngine';
+import { CHAINS, DESTINATION_CHAINS, SOURCE_CHAINS } from '@/lib/swap/chains';
+import { formatAmount, formatBpsPct, formatUsd, rateText, sanitizeAmountInput, shortenAddress } from '@/lib/swap/format';
+import { fill } from '@/lib/swap/i18n';
+import { looksLikeAddress } from '@/lib/swap/tokens';
+import type { ChainKey, TokenInfo } from '@/lib/swap/types';
+import { CHROME, Prefs, usePrefs } from '../Site/prefs';
+import { SiteFooter } from '../Site/SiteHeader';
+import WalletTag from '../Wallet/WalletTag';
 
-// تعریف نوع برای window.ethereum
-declare global {
-  interface Window {
-    ethereum?: Eip1193Provider;
+
+// Sarraff DEX home — the owner's original layout, unchanged. The exchange
+// card is wired to the Swap v2 engine (live multi-provider quotes from the
+// swap Worker API: PancakeSwap, STON.fi, DeDust, 0x, Rango, Jupiter).
+// The old hardcoded rate is gone: a failed quote looks failed.
+
+function TokenGlyph({ token }: { token: TokenInfo }) {
+  // Keep the owner's own icons for the default pair.
+  if (token.symbol === 'KRNT') {
+    return <Image className={styles.iconbase3} width={24} height={24} sizes="100vw" alt="" src="homePage/icon/logo.svg" />;
   }
+  if (token.symbol === 'WBNB') {
+    return <Image className={styles.iconbase3} width={24} height={24} sizes="100vw" alt="" src="liquidityPage/icon/ETH.svg" />;
+  }
+  if (token.logoURI) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img className={`${styles.iconbase3} ${styles.tokenImg}`} src={token.logoURI} alt="" width={24} height={24} />;
+  }
+  return <span className={`${styles.iconbase3} ${styles.tokenInitial}`}>{token.symbol.slice(0, 1)}</span>;
 }
 
+function TokenPanel({
+  tokens,
+  selected,
+  disabledAddress,
+  chain,
+  onPick,
+  onClose,
+  resolveImport,
+  searchPlaceholder,
+  noTokenText,
+  ariaLabel,
+}: {
+  tokens: TokenInfo[];
+  selected: TokenInfo;
+  disabledAddress?: string;
+  chain: ChainKey;
+  onPick: (t: TokenInfo) => void;
+  onClose: () => void;
+  resolveImport: (chain: ChainKey, address: string) => Promise<TokenInfo | null>;
+  searchPlaceholder: string;
+  noTokenText: string;
+  ariaLabel: string;
+}) {
+  const [q, setQ] = useState('');
+  const [imported, setImported] = useState<TokenInfo | null>(null);
+  const [importing, setImporting] = useState(false);
+  const query = q.trim().toLowerCase();
+  const list = tokens.filter(
+    (tok) =>
+      !query ||
+      tok.symbol.toLowerCase().includes(query) ||
+      tok.name.toLowerCase().includes(query) ||
+      tok.address.toLowerCase() === query,
+  );
+  useEffect(() => {
+    setImported(null);
+    if (!looksLikeAddress(chain, q.trim())) return;
+    let live = true;
+    setImporting(true);
+    void resolveImport(chain, q.trim()).then((tok) => {
+      if (live) {
+        setImported(tok);
+        setImporting(false);
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, [q, chain, resolveImport]);
 
-// آدرس‌های PancakeSwap Router
-const PANCAKESWAP_ROUTER_ADDRESS = '0x10ED43C718714eb63d5aA57B78B54704E256024E';
-const KRNT_ADDRESS = '0xA0dcd9f952842E2e2e5E5441CC50007d169AcE5B';
-const WBNB_ADDRESS = '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c';
+  return (
+    <div className={styles.panel} role="listbox" aria-label={ariaLabel}>
+      <input
+        className={styles.panelSearch}
+        placeholder={searchPlaceholder}
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        autoComplete="off"
+        spellCheck={false}
+      />
+      <div className={styles.panelList}>
+        {list.map((tok) => {
+          const disabled = disabledAddress && tok.address.toLowerCase() === disabledAddress.toLowerCase();
+          return (
+            <button
+              key={tok.address}
+              type="button"
+              role="option"
+              aria-selected={tok.address.toLowerCase() === selected.address.toLowerCase()}
+              className={`${styles.panelRow} ${tok.address.toLowerCase() === selected.address.toLowerCase() ? styles.panelRowActive : ''}`}
+              disabled={!!disabled}
+              onClick={() => {
+                onPick(tok);
+                onClose();
+              }}
+            >
+              <TokenGlyph token={tok} />
+              <span className={styles.panelSym}>{tok.symbol}</span>
+              <span className={styles.panelName}>{tok.name}</span>
+              {tok.pinned && <span className={styles.panelPin}>KRNT</span>}
+            </button>
+          );
+        })}
+        {importing && <div className={styles.panelNote}>…</div>}
+        {imported && !list.some((x) => x.address.toLowerCase() === imported.address.toLowerCase()) && (
+          <button
+            type="button"
+            className={styles.panelRow}
+            onClick={() => {
+              onPick(imported);
+              onClose();
+            }}
+          >
+            <TokenGlyph token={imported} />
+            <span className={styles.panelSym}>{imported.symbol}</span>
+            <span className={styles.panelName}>{shortenAddress(imported.address)}</span>
+          </button>
+        )}
+        {list.length === 0 && !imported && !importing && <div className={styles.panelNote}>{noTokenText}</div>}
+      </div>
+    </div>
+  );
+}
 
-// URL RPC BNB Mainnet (نود عمومی)
-const BNB_MAINNET_RPC_URL = 'https://bsc-dataseed.binance.org/';
-
-// ABI‌ها
-const PANCAKESWAP_ROUTER_ABI = [
-  'function swapExactTokensForTokens(uint amountIn, uint amountOutMin, address[] calldata path, address to, uint deadline) external returns (uint[] memory amounts)',
-  'function swapTokensForExactTokens(uint amountOut, uint amountInMax, address[] calldata path, address to, uint deadline) external returns (uint[] memory amounts)',
-  'function getAmountsOut(uint amountIn, address[] calldata path) external view returns (uint[] memory amounts)'
-];
-const ERC20_ABI = [
-  'function approve(address spender, uint256 amount) public returns (bool)',
-  'function balanceOf(address account) public view returns (uint256)',
-  'function allowance(address owner, address spender) public view returns (uint256)'
-];
-
-// نرخ تبدیل ثابت (بر اساس اطلاعات واقعی استخر)
-const SWAP_RATE = 23315.3; // 1 BNB = 23,315.3 KRNT
+function ChainPanel({
+  chains,
+  selected,
+  onPick,
+  onClose,
+  ariaLabel,
+  destText,
+}: {
+  chains: ChainKey[];
+  selected: ChainKey;
+  onPick: (c: ChainKey) => void;
+  onClose: () => void;
+  ariaLabel: string;
+  destText: string;
+}) {
+  return (
+    <div className={styles.panel} role="listbox" aria-label={ariaLabel}>
+      <div className={styles.panelList}>
+        {chains.map((key) => (
+          <button
+            key={key}
+            type="button"
+            role="option"
+            aria-selected={key === selected}
+            className={`${styles.panelRow} ${key === selected ? styles.panelRowActive : ''}`}
+            onClick={() => {
+              onPick(key);
+              onClose();
+            }}
+          >
+            <span className={styles.chainDot} aria-hidden="true" />
+            <span className={styles.panelSym}>{CHAINS[key].name}</span>
+            <span className={styles.panelName}>{CHAINS[key].nativeSymbol}</span>
+            {CHAINS[key].crossChainOnly && <span className={styles.panelPin}>{destText}</span>}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 const HomePage: NextPage = () => {
-  const { address, isConnected } = useAccount();
-  const [amountIn, setAmountIn] = useState<string>('0');
-  const [amountOutMin, setAmountOutMin] = useState<string>('0');
-  const [krntBalance, setKrntBalance] = useState<string>('0');
-  const [bnbBalance, setBnbBalance] = useState<string>('0');
-  const [loading, setLoading] = useState<boolean>(false);
-  const [swapDirection, setSwapDirection] = useState<'KRNT_TO_BNB' | 'BNB_TO_KRNT'>('KRNT_TO_BNB');
+  const { lang, theme, applyLang, applyTheme } = usePrefs();
+  const c = CHROME[lang];
+  const e = useSwapEngine(lang, '100');
+  const t = e.t;
+  const [openPanel, setOpenPanel] = useState<'sellToken' | 'buyToken' | 'sellChain' | 'buyChain' | null>(null);
+  const [showAlts, setShowAlts] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
 
-  // گرفتن موجودی KRNT
-  const fetchBalance = async (ownerAddress: string) => {
-    const provider = new JsonRpcProvider(BNB_MAINNET_RPC_URL);
-    const krntContract = new Contract(KRNT_ADDRESS, ERC20_ABI, provider);
-    const balance = await krntContract.balanceOf(ownerAddress);
-    setKrntBalance(formatUnits(balance, 18));
-  };
-
-  // گرفتن موجودی WBNB
-  const fetchBnbBalance = async (ownerAddress: string) => {
-    const provider = new JsonRpcProvider(BNB_MAINNET_RPC_URL);
-    const wbnbContract = new Contract(WBNB_ADDRESS, ERC20_ABI, provider);
-    const balance = await wbnbContract.balanceOf(ownerAddress);
-    setBnbBalance(formatUnits(balance, 18));
-  };
-
-  // به روزرسانی موجودی‌ها هنگام تغییر آدرس اتصال
+  // Close selector panels on outside click / Escape.
   useEffect(() => {
-    if (address) {
-      fetchBalance(address);
-      fetchBnbBalance(address);
-    } else {
-      setKrntBalance('0');
-      setBnbBalance('0');
-    }
-  }, [address]);
+    if (!openPanel) return;
+    const onDoc = (ev: MouseEvent) => {
+      if (cardRef.current && !cardRef.current.contains(ev.target as Node)) setOpenPanel(null);
+    };
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') setOpenPanel(null);
+    };
+    document.addEventListener('mousedown', onDoc);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDoc);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [openPanel]);
 
-  // بعد از هر swap موجودی‌ها را به‌روزرسانی کن
-  const updateBalances = (ownerAddress: string) => {
-    fetchBalance(ownerAddress);
-    fetchBnbBalance(ownerAddress);
-  };
+  const q = e.selectedQuote;
+  const quoting = e.quote.status === 'quoting';
+  const rateLine = q
+    ? rateText(q.sellAmount, e.sellToken.decimals, e.sellToken.symbol, q.buyAmount, e.buyToken.decimals, e.buyToken.symbol)
+    : `1 ${e.sellToken.symbol} = ${quoting ? '…' : '—'} ${e.buyToken.symbol}`;
+  const routeLine = q ? (q.routeSummary ? `${q.routeSummary} (${t.via} ${q.provider})` : q.provider) : '';
+  const alternatives = e.quote.best
+    ? [e.quote.best, ...e.quote.alternatives].filter(
+        (x, i, arr) => arr.findIndex((y) => y.quoteId === x.quoteId) === i && x.quoteId !== q?.quoteId,
+      )
+    : e.quote.alternatives;
 
-  // مقدار ورودی و خروجی را بر اساس جهت swap محاسبه کن
-  const handleAmountInChange = (val: string) => {
-    setAmountIn(val);
-    if (swapDirection === 'KRNT_TO_BNB') {
-      setAmountOutMin(val ? (parseFloat(val) / SWAP_RATE).toFixed(8) : '');
-    } else {
-      setAmountOutMin(val ? (parseFloat(val) * SWAP_RATE).toFixed(2) : '');
-    }
-  };
-
-  const handleAmountOutMinChange = (val: string) => {
-    setAmountOutMin(val);
-    if (swapDirection === 'KRNT_TO_BNB') {
-      setAmountIn(val ? (parseFloat(val) * SWAP_RATE).toFixed(2) : '');
-    } else {
-      setAmountIn(val ? (parseFloat(val) / SWAP_RATE).toFixed(8) : '');
-    }
-  };
-
-  // انجام سواپ با PancakeSwap Router (فعلاً با injected provider)
-  const performSwap = async () => {
-    if (!address || !amountIn || !amountOutMin || Number(amountIn) <= 0) {
-      alert('Please connect wallet and enter valid amounts.');
-      return;
-    }
-
-    if (!window.ethereum) {
-      alert('Please install MetaMask or use an injected wallet.');
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const web3Provider = new BrowserProvider(window.ethereum);
-      const signer = await web3Provider.getSigner();
-      const fromToken = swapDirection === 'KRNT_TO_BNB' ? KRNT_ADDRESS : WBNB_ADDRESS;
-      const toToken = swapDirection === 'KRNT_TO_BNB' ? WBNB_ADDRESS : KRNT_ADDRESS;
-      const fromAmount = parseUnits(amountIn, 18);
-      const toAmount = parseUnits(amountOutMin, 18);
-      const fromContract = new Contract(fromToken, ERC20_ABI, signer);
-      const router = new Contract(PANCAKESWAP_ROUTER_ADDRESS, PANCAKESWAP_ROUTER_ABI, signer);
-
-      const allowance = await fromContract.allowance(address, PANCAKESWAP_ROUTER_ADDRESS);
-
-      if (allowance < fromAmount) {
-        const approveTx = await fromContract.approve(PANCAKESWAP_ROUTER_ADDRESS, fromAmount);
-        await approveTx.wait();
-      }
-
-      const deadline = Math.floor(Date.now() / 1000) + 1800;
-      const path = [fromToken, toToken];
-
-      const tx = await router.swapExactTokensForTokens(
-        fromAmount,
-        toAmount,
-        path,
-        address,
-        deadline,
-        {
-          gasLimit: 300000,
-          maxFeePerGas: parseUnits('3', 'gwei'),
-          maxPriorityFeePerGas: parseUnits('1', 'gwei')
-        }
-      );
-
-      await tx.wait();
-      alert('Swap successful! Tx Hash: ' + tx.hash);
-      updateBalances(address);
-    } catch (error: unknown) {
-      console.error('Swap failed:', error);
-      let errorMessage = 'Swap failed! ';
-      if (error instanceof Error) {
-        if ('code' in error && (error as any).code === -32603) {
-          errorMessage += 'Transaction failed on network. Please try again with higher gas limit.';
-        } else if (error.message) {
-          errorMessage += error.message;
-        } else {
-          errorMessage += 'Unknown error occurred.';
-        }
-      } else {
-        errorMessage += 'Unknown error occurred.';
-      }
-      alert(errorMessage);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const helperText = (() => {
+    if (e.execPhase === 'success' && e.result) return null;
+    if (e.execPhase === 'failed' && e.failMessage) return null;
+    if (!e.sourceAddress) return c.connectFirst;
+    if (e.failMessage) return e.failMessage;
+    return c.enterAmounts;
+  })();
 
   return (
     <div className={styles.home}>
@@ -186,171 +240,406 @@ const HomePage: NextPage = () => {
           <div className={styles.logoDexfull}>
             <div className={styles.logoDexfullChild} />
           </div>
-          <div className={styles.menu2}>
-            <div className={styles.menuItemHorizontalitem}>
-              <div className={styles.title}>Home</div>
-            </div>
-            <div className={styles.menuItemHorizontalitem1}>
-              <div className={styles.title}>Liquidity</div>
-            </div>
-            <div className={styles.menuItemHorizontalitem2}>
-              <div className={styles.title}>Minting</div>
+          <nav className={styles.menu2} aria-label="Sarraff">
+            <Link href="/" className={styles.menuItemHorizontalitem} style={{ textDecoration: 'none' }} aria-current="page">
+              <div className={styles.title}>{c.home}</div>
+            </Link>
+            <Link href="/liquidity/" className={styles.menuItemHorizontalitem1} style={{ textDecoration: 'none' }}>
+              <div className={styles.title}>{c.liquidity}</div>
+            </Link>
+            <Link href="/minting/" className={styles.menuItemHorizontalitem2} style={{ textDecoration: 'none' }}>
+              <div className={styles.title}>{c.minting}</div>
               <div className={styles.iconWrapper}>
                 <Image className={styles.iconbase} width={16} height={16} sizes="100vw" alt="" src="homePage/icon/base.svg" />
               </div>
-            </div>
-            <div className={styles.menuItemHorizontalitem2}>
-              <div className={styles.title}>Developer</div>
+            </Link>
+            <Link href="/developer/" className={styles.menuItemHorizontalitem2} style={{ textDecoration: 'none' }}>
+              <div className={styles.title}>{c.developer}</div>
               <div className={styles.iconWrapper}>
                 <Image className={styles.iconbase} width={16} height={16} sizes="100vw" alt="" src="homePage/icon/base.svg" />
               </div>
-            </div>
-          </div>
+            </Link>
+          </nav>
         </div>
         <div className={styles.buttonFaq}>
-        <Link href="/faq">
-          <ButtonFaq
-          text="FAQ"
-          />
-        </Link>
+          <Link href="/faq">
+            <ButtonFaq text={c.faq} />
+          </Link>
         </div>
         <div className={styles.itemRight}>
+          <Prefs lang={lang} theme={theme} onLang={applyLang} onTheme={applyTheme} />
           <Image className={styles.iconuser} width={40} height={40} sizes="100vw" alt="" src="homePage/icon/user.svg" />
-          <div className={styles.address}>
-            <div className={styles.eth}>
-              <div className={styles.iconcolorDot}>
-                <Image className={styles.vectorIcon} width={6} height={6} sizes="100vw" alt="" src="homePage/icon/vector.svg" />
-              </div>
-              <div className={styles.bsc}>BSC</div>
-            </div>
-            <div className={styles.tag}>
-              {isConnected && address ? (
-                <div className={styles.title}>
-                  {`${address.slice(0, 6)}...${address.slice(-4)}`}
-                </div>
-              ) : (
-                <div className={styles.title} style={{ display: 'flex', alignItems: 'center' }}>
-                  <W3mButton />
-                </div>
-              )}
-            </div>
-          </div>
+          <WalletTag lang={lang} />
         </div>
       </div>
-      
+
       <div className={styles.mainContent}>
         <div className={styles.mbListicon6}>
           <Image className={styles.coinIcon} width={52} height={32} sizes="100vw" alt="" src="homePage/icon/coin.svg" />
           <div className={styles.info}>
-            <div className={styles.busdusdc}>
-              <span className={styles.busd}>KRNT/</span>
-              <b className={styles.usdc}>WBNB</b>
+            <div className={styles.busdusdc} dir="ltr">
+              <span className={styles.busd}>{e.sellToken.symbol}/</span>
+              <b className={styles.usdc}>{e.buyToken.symbol}</b>
             </div>
             <Image className={styles.iconiconarrowExchangeSwap} width={24} height={24} sizes="100vw" alt="" src="homePage/icon/arrow-exchange-swap.svg" />
           </div>
         </div>
-        <b className={styles.usdc1}>1 KRNT = 0.00004289 WBNB</b>
-        
-        <div className={styles.cardExchange}>
+        <b className={styles.usdc1} dir="ltr">{rateLine}</b>
+
+        <div className={styles.cardExchange} ref={cardRef}>
+          {/* Network selection — the one new row, in the card's own style */}
+          <div className={styles.chainRow}>
+            <div className={styles.chainPick}>
+              <button
+                type="button"
+                className={styles.chainPill}
+                aria-haspopup="listbox"
+                aria-expanded={openPanel === 'sellChain'}
+                onClick={() => setOpenPanel(openPanel === 'sellChain' ? null : 'sellChain')}
+              >
+                <span className={styles.chainDot} aria-hidden="true" />
+                {e.sellDef.name}
+                <span className={styles.chev} aria-hidden="true">▾</span>
+              </button>
+              {openPanel === 'sellChain' && (
+                <ChainPanel chains={SOURCE_CHAINS} selected={e.sellChain} onPick={e.applySellChain} onClose={() => setOpenPanel(null)} ariaLabel={c.selectNetwork} destText={c.dest} />
+              )}
+            </div>
+            <span className={styles.chainArrow} aria-hidden="true">→</span>
+            <div className={styles.chainPick}>
+              <button
+                type="button"
+                className={styles.chainPill}
+                aria-haspopup="listbox"
+                aria-expanded={openPanel === 'buyChain'}
+                onClick={() => setOpenPanel(openPanel === 'buyChain' ? null : 'buyChain')}
+              >
+                <span className={styles.chainDot} aria-hidden="true" />
+                {e.buyDef.name}
+                <span className={styles.chev} aria-hidden="true">▾</span>
+              </button>
+              {openPanel === 'buyChain' && (
+                <ChainPanel chains={DESTINATION_CHAINS} selected={e.buyChain} onPick={e.applyBuyChain} onClose={() => setOpenPanel(null)} ariaLabel={c.selectNetwork} destText={c.dest} />
+              )}
+            </div>
+            <label className={styles.slipPick}>
+              <span className={styles.slipLabel}>{t.slippage}</span>
+              <select
+                className={styles.slipSelect}
+                value={e.slippageBps}
+                onChange={(ev) => e.changeSlippage(parseInt(ev.target.value, 10))}
+                aria-label={t.slippage}
+              >
+                <option value={10}>0.1%</option>
+                <option value={50}>0.5%</option>
+                <option value={100}>1%</option>
+                <option value={300}>3%</option>
+              </select>
+            </label>
+          </div>
+
           <div className={styles.pay}>
             <div className={styles.note}>
-              <div className={styles.bsc}>Pay</div>
+              <div className={styles.bsc}>{c.pay}</div>
               <div className={styles.available0}>
-                Available: {swapDirection === 'KRNT_TO_BNB'
-                  ? (address ? krntBalance : '0') + ' KRNT'
-                  : (address ? bnbBalance : '0') + ' WBNB'}
+                {c.available}:{' '}
+                <span dir="ltr">
+                  {e.sourceAddress && e.sellBalance !== null
+                    ? `${formatAmount(e.sellBalance, e.sellToken.decimals)} ${e.sellToken.symbol}`
+                    : `0 ${e.sellToken.symbol}`}
+                </span>
+                {e.sourceAddress && e.sellBalance !== null && e.sellBalance > 0n && (
+                  <button type="button" className={styles.maxBtn} onClick={e.applyMax}>
+                    {t.max}
+                  </button>
+                )}
               </div>
             </div>
             <div className={styles.inputGroupwDropdown}>
-              <div className={styles.dropdown}>
-                <Image
-                  className={styles.iconbase3}
-                  width={24}
-                  height={24}
-                  sizes="100vw"
-                  alt=""
-                  src={swapDirection === 'KRNT_TO_BNB' ? 'homePage/icon/logo.svg' : 'liquidityPage/icon/ETH.svg'}
-                />
-                <span className={styles.label}>{swapDirection === 'KRNT_TO_BNB' ? 'KRNT' : 'WBNB'}</span>
-              </div>
+              <button
+                type="button"
+                className={styles.dropdown}
+                aria-haspopup="listbox"
+                aria-expanded={openPanel === 'sellToken'}
+                onClick={() => setOpenPanel(openPanel === 'sellToken' ? null : 'sellToken')}
+              >
+                <TokenGlyph token={e.sellToken} />
+                <span className={styles.label}>{e.sellToken.symbol}</span>
+                <span className={styles.chevDrop} aria-hidden="true">▾</span>
+              </button>
               <input
                 className={styles.input}
-                type="number"
-                value={amountIn}
-                onChange={(e) => handleAmountInChange(e.target.value)}
+                inputMode="decimal"
+                value={e.amountIn}
+                onChange={(ev) => e.setAmountIn(sanitizeAmountInput(ev.target.value))}
                 placeholder="0"
-                max={swapDirection === 'KRNT_TO_BNB' ? krntBalance : undefined}
+                dir="ltr"
+                aria-label={c.payAmount}
               />
+              {openPanel === 'sellToken' && (
+                <TokenPanel
+                  tokens={e.sellTokens}
+                  selected={e.sellToken}
+                  disabledAddress={!e.crossChain ? e.buyToken.address : undefined}
+                  chain={e.sellChain}
+                  onPick={e.pickSellToken}
+                  onClose={() => setOpenPanel(null)}
+                  resolveImport={e.resolveImport}
+                  searchPlaceholder={t.searchToken}
+                  noTokenText={c.noToken}
+                  ariaLabel={c.selectToken}
+                />
+              )}
             </div>
+            {e.sellUsd !== null && <div className={styles.usdLine}>≈ {formatUsd(e.sellUsd)}</div>}
           </div>
-          {/* دکمه تغییر جهت swap */}
+
           <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '8px 0' }}>
             <button
               type="button"
               style={{ border: 'none', background: 'transparent', cursor: 'pointer' }}
-              onClick={() => {
-                setSwapDirection(swapDirection === 'KRNT_TO_BNB' ? 'BNB_TO_KRNT' : 'KRNT_TO_BNB');
-                setAmountIn('');
-                setAmountOutMin('');
-              }}
-              title="تغییر جهت سواپ"
+              onClick={e.flip}
+              disabled={e.destinationOnly}
+              title={c.flip}
+              aria-label={c.flip}
             >
               <Image className={styles.iconiconarrowDown2} width={32} height={32} sizes="100vw" alt="" src="homePage/icon/arrow-down-2.svg" />
             </button>
           </div>
+
           <div className={styles.pay}>
             <div className={styles.note}>
-              <div className={styles.bsc}>Receive (Estimated)</div>
+              <div className={styles.bsc}>{c.receive}</div>
               <div className={styles.available01}>
-                Available: {swapDirection === 'KRNT_TO_BNB'
-                  ? (address ? bnbBalance : '0') + ' WBNB'
-                  : (address ? krntBalance : '0') + ' KRNT'}
+                {c.available}:{' '}
+                <span dir="ltr">
+                  {e.sourceAddress && e.buyBalance !== null
+                    ? `${formatAmount(e.buyBalance, e.buyToken.decimals)} ${e.buyToken.symbol}`
+                    : `0 ${e.buyToken.symbol}`}
+                </span>
               </div>
             </div>
             <div className={styles.inputGroupwDropdown}>
-              <div className={styles.dropdown}>
-                <Image
-                  className={styles.iconbase3}
-                  width={24}
-                  height={24}
-                  sizes="100vw"
-                  alt=""
-                  src={swapDirection === 'KRNT_TO_BNB' ? 'liquidityPage/icon/ETH.svg' : 'homePage/icon/logo.svg'}
-                />
-                <span className={styles.label}>{swapDirection === 'KRNT_TO_BNB' ? 'WBNB' : 'KRNT'}</span>
-              </div>
+              <button
+                type="button"
+                className={styles.dropdown}
+                aria-haspopup="listbox"
+                aria-expanded={openPanel === 'buyToken'}
+                onClick={() => setOpenPanel(openPanel === 'buyToken' ? null : 'buyToken')}
+              >
+                <TokenGlyph token={e.buyToken} />
+                <span className={styles.label}>{e.buyToken.symbol}</span>
+                <span className={styles.chevDrop} aria-hidden="true">▾</span>
+              </button>
               <input
                 className={styles.input}
-                type="number"
-                value={amountOutMin}
-                onChange={(e) => handleAmountOutMinChange(e.target.value)}
+                value={quoting && !q ? '…' : e.receiveText || '0'}
+                readOnly
                 placeholder="0"
+                dir="ltr"
+                aria-label={c.receiveAmount}
+                aria-live="polite"
               />
+              {openPanel === 'buyToken' && (
+                <TokenPanel
+                  tokens={e.buyTokens}
+                  selected={e.buyToken}
+                  disabledAddress={!e.crossChain ? e.sellToken.address : undefined}
+                  chain={e.buyChain}
+                  onPick={e.pickBuyToken}
+                  onClose={() => setOpenPanel(null)}
+                  resolveImport={e.resolveImport}
+                  searchPlaceholder={t.searchToken}
+                  noTokenText={c.noToken}
+                  ariaLabel={c.selectToken}
+                />
+              )}
             </div>
+            {e.buyUsd !== null && q && <div className={styles.usdLine}>≈ {formatUsd(e.buyUsd)}</div>}
           </div>
-          <div className={styles.info}>
-            <div className={styles.bsc}>
-              {swapDirection === 'KRNT_TO_BNB' 
-                ? `1 KRNT = ${(1 / SWAP_RATE).toFixed(8)} WBNB`
-                : `1 WBNB = ${SWAP_RATE.toLocaleString()} KRNT`}
+
+          {e.destinationOnly && (
+            <div className={styles.pay}>
+              <div className={styles.note}>
+                <div className={styles.bsc}>{fill(t.recipientLabel, { chain: e.buyDef.name })}</div>
+              </div>
+              <div className={styles.inputGroupwDropdown}>
+                <input
+                  className={`${styles.input} ${styles.recipientInput}`}
+                  placeholder={fill(t.recipientPlaceholder, { chain: e.buyDef.name })}
+                  value={e.recipientInput}
+                  onChange={(ev) => e.setRecipientInput(ev.target.value.trim())}
+                  autoComplete="off"
+                  spellCheck={false}
+                  dir="ltr"
+                  aria-label={fill(t.recipientLabel, { chain: e.buyDef.name })}
+                  aria-invalid={e.recipientInput.trim() !== '' && !e.manualRecipient}
+                />
+              </div>
             </div>
+          )}
+
+          <div className={styles.info}>
+            <div className={styles.bsc} dir="ltr">{rateLine}</div>
             <Image className={styles.iconiconarrowExchangeSwap} width={24} height={24} sizes="100vw" alt="" src="homePage/icon/arrow-exchange-swap.svg" />
           </div>
+
+          {q && e.quote.status !== 'quote-error' && (
+            <div className={styles.qDetails} aria-live="polite">
+              <div className={styles.qRow}>
+                <span className={styles.qLabel}>{t.route}</span>
+                <span className={styles.qValue} dir="ltr">
+                  {routeLine}
+                  {e.crossChain && ` · ${e.sellDef.shortName} → ${e.buyDef.shortName}`}
+                </span>
+              </div>
+              {q.hops.length > 1 && (
+                <div className={styles.qRow}>
+                  <span className={styles.qLabel} />
+                  <span className={`${styles.qValue} ${styles.qMuted}`}>
+                    {q.hops.map((h) => `${h.dex} ${formatBpsPct(h.shareBps)}`).join(' · ')}
+                  </span>
+                </div>
+              )}
+              <div className={styles.qRow}>
+                <span className={styles.qLabel}>{t.priceImpact}</span>
+                <span className={`${styles.qValue} ${e.impactRed ? styles.qRed : e.impactAmber ? styles.qAmber : ''}`} dir="ltr">
+                  {formatBpsPct(q.priceImpactBps)}
+                </span>
+              </div>
+              <div className={styles.qRow}>
+                <span className={styles.qLabel}>{t.minReceived}</span>
+                <span className={styles.qValue} dir="ltr">
+                  {formatAmount(q.buyAmountMin, e.buyToken.decimals)} {e.buyToken.symbol}
+                </span>
+              </div>
+              <div className={styles.qRow}>
+                <span className={styles.qLabel}>{t.networkFee}</span>
+                <span className={styles.qValue} dir="ltr">≈ {formatUsd(q.networkFeeUsd)}</span>
+              </div>
+              <div className={styles.qRow}>
+                <span className={`${styles.qValue} ${styles.qFee}`}>
+                  {!q.feeBearing || q.fee.bps === 0
+                    ? t.noBrandFee
+                    : q.fee.takenIn === 'sell'
+                      ? fill(t.brandFeeFromPay, { pct: formatBpsPct(q.fee.bps), usd: formatUsd(q.fee.usd) })
+                      : fill(t.brandFeeIncluded, { pct: formatBpsPct(q.fee.bps), usd: formatUsd(q.fee.usd) })}
+                </span>
+              </div>
+              <div className={styles.qRow}>
+                <span className={`${styles.qValue} ${styles.qMuted}`}>
+                  {e.quote.status === 'stale' ? t.quoteStale : fill(t.quoteIn, { s: String(e.quote.secondsToRefresh) })}
+                </span>
+                {alternatives.length > 0 && (
+                  <button type="button" className={styles.altToggle} aria-expanded={showAlts} onClick={() => setShowAlts((v) => !v)}>
+                    {t.otherRoutes} ({alternatives.length}) {showAlts ? '▾' : '▸'}
+                  </button>
+                )}
+              </div>
+              {showAlts && alternatives.length > 0 && (
+                <div className={styles.altList}>
+                  {alternatives.map((alt) => (
+                    <button key={alt.quoteId} type="button" className={styles.altRow} onClick={() => e.quote.selectQuote(alt)}>
+                      <span>
+                        {formatAmount(alt.buyAmount, e.buyToken.decimals)} {e.buyToken.symbol}
+                        <span className={styles.altMeta}>
+                          {' '}
+                          · {alt.routeSummary || alt.provider} · {t.via} {alt.provider} · {t.priceImpact} {formatBpsPct(alt.priceImpactBps)}
+                        </span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {e.crossChain && <div className={`${styles.qNote} ${styles.qMuted}`}>{t.crossChainNote}</div>}
+            </div>
+          )}
+
+          {e.thinPoolNoteApplies && (
+            <div className={`${styles.qNote} ${styles.qAmber}`}>
+              ⚠ {t.thinPoolNote}{' '}
+              <Link href="/faq/">{t.thinPoolLink}</Link>
+            </div>
+          )}
+          {e.impactAmber && (
+            <div className={`${styles.qNote} ${styles.qAmber}`} role="alert">
+              ⚠ {t.impactAmberBanner}
+            </div>
+          )}
+          {e.impactRed && (
+            <div className={`${styles.qNote} ${styles.qRed}`} role="alert">
+              ⚠ {t.impactRedBanner}
+            </div>
+          )}
+          {e.quote.status === 'no-route' && e.sellAmountBase && (
+            <div className={`${styles.qNote} ${styles.qMuted}`} role="status">
+              {t.noRoute} {t.noRouteHint}
+            </div>
+          )}
+          {e.quote.status === 'quote-error' && (
+            <div className={`${styles.qNote} ${styles.qRed}`} role="alert">
+              ⚠ {t.quotesUnavailable}
+            </div>
+          )}
+          {e.execPhase === 'success' && e.result && (
+            <div className={`${styles.qNote} ${styles.qGreen}`} role="status">
+              ✓ {t.swapSuccess}
+              {e.result.receivedText && (
+                <>
+                  {' — '}
+                  {t.received}: {e.result.receivedText}
+                </>
+              )}
+              {e.result.explorerUrl && (
+                <>
+                  {' · '}
+                  <a href={e.result.explorerUrl} target="_blank" rel="noopener noreferrer">
+                    {t.viewTx}
+                  </a>
+                </>
+              )}
+            </div>
+          )}
+          {e.execPhase === 'failed' && e.failMessage && (
+            <div className={`${styles.qNote} ${styles.qRed}`} role="alert">
+              ⚠ {t.swapFailed}: {e.failMessage}
+            </div>
+          )}
+
           <div className={styles.btn5}>
-            <button
-              className={styles.btn6}
-              onClick={performSwap}
-              disabled={loading || !address || !amountIn || !amountOutMin || Number(amountIn) <= 0}
-            >
-              <b className={styles.bsc}>{loading ? 'Swapping...' : 'Confirm Swap'}</b>
-            </button>
-            {!address && <div className={styles.enterAnAmount} style={{ color: 'red' }}>First connect your wallet</div>}
-            {address && <div className={styles.enterAnAmount}>Enter amounts to swap</div>}
+            {e.cta.kind === 'connect-solana' ? (
+              <div className={styles.solRow}>
+                <button type="button" className={styles.btn6} onClick={() => e.connectSolana('phantom')} disabled={e.solConnecting}>
+                  <b className={styles.bsc}>Phantom</b>
+                </button>
+                <button type="button" className={styles.btn6} onClick={() => e.connectSolana('solflare')} disabled={e.solConnecting}>
+                  <b className={styles.bsc}>Solflare</b>
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className={`${styles.btn6} ${e.cta.kind === 'arm' ? styles.btnArm : ''}`}
+                onClick={e.cta.onClick}
+                disabled={e.cta.disabled}
+              >
+                <b className={styles.bsc}>{e.cta.label}</b>
+              </button>
+            )}
+            {helperText &&
+              (e.sourceAddress ? (
+                <div className={styles.enterAnAmount}>{helperText}</div>
+              ) : (
+                <div className={styles.enterAnAmount} style={{ color: 'red' }}>
+                  {helperText}
+                </div>
+              ))}
           </div>
         </div>
+
         <div className={styles.info1}>
-          <div className={styles.bsc}>+227.543364 WBNB</div>
-          <div className={styles.number1}>Past 24 Hours</div>
+          <div className={styles.bsc} dir="ltr">+227.543364 WBNB</div>
+          <div className={styles.number1}>{c.past24}</div>
         </div>
         <div className={styles.tags}>
           <div className={styles.tag1}>
@@ -369,13 +658,15 @@ const HomePage: NextPage = () => {
             <Image className={styles.chartItem} width={841} height={293.5} sizes="100vw" alt="" src="homePage/icon/Vector 17.svg" />
           </div>
           <div className={styles.time}>
-            <div className={styles.bsc}>11:30 AM</div>
-            <div className={styles.bsc}>7:30 PM</div>
-            <div className={styles.bsc}>3:30 AM</div>
-            <div className={styles.bsc}>10:35 AM</div>
+            <div className={styles.bsc} dir="ltr">11:30 AM</div>
+            <div className={styles.bsc} dir="ltr">7:30 PM</div>
+            <div className={styles.bsc} dir="ltr">3:30 AM</div>
+            <div className={styles.bsc} dir="ltr">10:35 AM</div>
           </div>
         </div>
       </div>
+
+      <SiteFooter lang={lang} />
     </div>
   );
 };

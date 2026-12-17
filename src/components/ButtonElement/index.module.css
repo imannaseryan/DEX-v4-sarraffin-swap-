@@ -1,122 +1,95 @@
-/* From Uiverse.io by gagan-gv */ 
+/* Clean iOS-style FAQ pill. The component DOM is unchanged; the old 3D cube
+   layers are flattened into a minimal emerald glass button. */
 
 .btn {
-  display: block;
-  padding: 0.7em 1em;
-  background: transparent;
-  outline: none;
-  border: 0;
-  color: #d4af37;
-  letter-spacing: 0.1em;
-  font-family: monospace;
-  font-size: 14px;  /* بزرگ‌تر از نسخه قبلی برای تطبیق با کد اصلی */
-  font-weight: bold;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 16px;
+  overflow: hidden;
+  border: 1px solid rgba(52, 211, 153, 0.34);
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.12);
+  color: #d1fae5;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
+  backdrop-filter: blur(12px);
+  font-family: Poppins, Rubik, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   cursor: pointer;
-  z-index: 1;
+  transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
 }
 
-@media (max-width: 1024px) {
-  .btn {
-  display: block;
-  padding: 0.7em 1em;
-  background: transparent;
-  outline: none;
-  border: 0;
-  color: #d4af37;
-  letter-spacing: 0.1em;
-  font-family: monospace;
-  font-size: 10px;  /* بزرگ‌تر از نسخه قبلی برای تطبیق با کد اصلی */
-  font-weight: bold;
-  cursor: pointer;
-  z-index: 1;
+.btn:hover {
+  border-color: rgba(52, 211, 153, 0.55);
+  background: rgba(16, 185, 129, 0.2);
+  transform: translateY(-1px);
 }
 
+.btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.btn:focus-visible {
+  outline: 2px solid #34d399;
+  outline-offset: 2px;
 }
 
 .cube {
-  position: relative;
-  transition: all 0.5s;
+  isolation: isolate;
 }
 
-.cube .bgTop {
-  position: absolute;
-  height: 10px;
-  background: #d4af37;
-  bottom: 100%;
-  left: 5px;
-  right: -5px;
-  transform: skew(-45deg, 0);
-  margin: 0;
-  transition: all 0.4s;
-}
-
-.cube .bgTop .bgInner {
-  bottom: 0;
+.cube .bgTop,
+.cube .bgRight {
+  display: none;
 }
 
 .cube .bg {
   position: absolute;
-  left: 0;
-  bottom: 0;
-  top: 0;
-  right: 0;
-  background: #d4af37;
-  transition: all 0.4s;
-}
-
-.cube .bgRight {
-  position: absolute;
-  background: #d4af37;
-  top: -5px;
+  inset: 0;
   z-index: 0;
-  bottom: 5px;
-  width: 10px;
-  left: 100%;
-  transform: skew(0, -45deg);
-  transition: all 0.4s;
-}
-
-.cube .bgRight .bgInner {
-  left: 0;
+  background: linear-gradient(135deg, rgba(83, 243, 195, 0.14), rgba(16, 185, 129, 0.05));
 }
 
 .cube .bgInner {
-  background: #28282d;
   position: absolute;
-  left: 2px;
-  right: 2px;
-  top: 2px;
-  bottom: 2px;
+  inset: 1px;
+  border-radius: inherit;
+  background: rgba(255, 255, 255, 0.025);
 }
 
 .cube .text {
   position: relative;
-  transition: all 0.4s;
+  z-index: 1;
+  line-height: 1;
 }
 
-.cube:hover .bgInner {
-  background: #d4af37;
-  transition: all 0.4s;
-}
-
-.cube:hover .text {
-  color: #28282d;
-  transition: all 0.4s;
-}
-
-.cube:hover .bgRight,
-.cube:hover .bg,
-.cube:hover .bgTop {
-  background: #28282d;
-}
-
-.cube:active {
-  z-index: 9999;
-  animation: bounce 0.1s linear;
-}
-
-@keyframes bounce {
-  50% {
-    transform: scale(0.9);
+@media (max-width: 560px) {
+  .btn {
+    min-height: 38px;
+    padding: 0 13px;
+    font-size: 12px;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition-duration: 0.01ms;
+  }
+}
+
+/* Phase 2: light theme + Persian font for the FAQ pill. */
+:global(:root[data-theme='light']) .btn {
+  border-color: rgba(5, 150, 105, 0.4);
+  background: rgba(16, 185, 129, 0.12);
+  color: #065f46;
+  box-shadow: 0 10px 24px rgba(26, 27, 35, 0.1);
+}
+
+:global(html[lang='fa']) .btn {
+  font-family: 'Yekan Bakh', 'Poppins', Tahoma, sans-serif;
+  letter-spacing: 0;
 }

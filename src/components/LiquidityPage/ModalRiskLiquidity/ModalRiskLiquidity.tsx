@@ -1,23 +1,59 @@
-import type { NextPage } from 'next';
+"use client";
+
+// Risk acknowledgement before the first liquidity action per wallet
+// (owner's ModalRiskLiquidity role): impermanent loss, smart-contract risk,
+// and the new-pool initial-price warning. Factual, no hype.
+import { useEffect, useState } from 'react';
+import type { LiqCopy } from '@/lib/liquidity/copy';
+import { Modal } from '../shared';
+import shared from '../shared.module.css';
 import styles from './index.module.css';
 
+export default function ModalRiskLiquidity({
+  open,
+  copy,
+  onAck,
+  onCancel,
+}: {
+  open: boolean;
+  copy: LiqCopy;
+  onAck: () => void;
+  onCancel: () => void;
+}) {
+  const [checked, setChecked] = useState(false);
 
-const Modal:NextPage = () => {
-  	return (
-    		<div className={styles.modal}>
-      			<div className={styles.title}>Risk Disclaimer</div>
-      			<div className={styles.content}>
-        				<div className={styles.input}>
-          					<div className={styles.text}>Market making and liquidity provision involve risk of loss and are not suitable for every user. The valuation and prices of token assets may fluctuate substantially, and, as a result, users may see profits that are below expectations, or even sustain losses.</div>
-        				</div>
-        				<div className={styles.checkbox1}>
-          					<div className={styles.checkbox} />
-        				</div>
-      			</div>
-      			<div className={styles.btn}>
-        				<b className={styles.text1}>Continue</b>
-      			</div>
-    		</div>);
-};
+  useEffect(() => {
+    if (open) setChecked(false);
+  }, [open]);
 
-export default Modal;
+  return (
+    <Modal open={open} title={copy.riskTitle} onClose={onCancel} closeLabel={copy.close}>
+      <div className={styles.body}>
+        <section>
+          <h4 className={styles.h}>{copy.riskIlTitle}</h4>
+          <p className={shared.muted}>{copy.riskIlBody}</p>
+        </section>
+        <section>
+          <h4 className={styles.h}>{copy.riskContractTitle}</h4>
+          <p className={shared.muted}>{copy.riskContractBody}</p>
+        </section>
+        <section>
+          <h4 className={styles.h}>{copy.riskPriceTitle}</h4>
+          <p className={shared.muted}>{copy.riskPriceBody}</p>
+        </section>
+        <label className={styles.ack}>
+          <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
+          <span>{copy.riskAck}</span>
+        </label>
+        <div className={styles.actions}>
+          <button type="button" className={shared.ctaGhost} onClick={onCancel}>
+            {copy.cancel}
+          </button>
+          <button type="button" className={shared.cta} disabled={!checked} onClick={onAck}>
+            {copy.riskContinue}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
