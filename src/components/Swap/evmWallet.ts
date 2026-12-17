@@ -79,7 +79,15 @@ export async function ensureEvmApproval(
   const account = getAccount(config);
   if (!account.address) throw new Error('Wallet is not connected');
   const owner = account.address;
+  // Defense in depth: never ask the wallet to approve a malformed
+  // spender/token or a non-positive amount, whatever the API returned.
+  const EVM_ADDR = /^0x[0-9a-fA-F]{40}$/;
+  if (!EVM_ADDR.test(approval.token) || !EVM_ADDR.test(approval.spender)) {
+    throw new Error('Invalid approval address');
+  }
+  if (!/^\d{1,78}$/.test(approval.amount)) throw new Error('Invalid approval amount');
   const amount = BigInt(approval.amount);
+  if (amount <= 0n) throw new Error('Invalid approval amount');
   const allowance = (await readContract(config, {
     chainId,
     address: approval.token as `0x${string}`,
@@ -114,6 +122,9 @@ export async function ensureEvmApproval(
 }
 
 export async function sendEvmSwap(chainId: number, tx: Extract<SwapTxResponse, { kind: 'evm' }>): Promise<string> {
+  if (!/^0x[0-9a-fA-F]{40}$/.test(tx.to) || !/^0x([0-9a-fA-F]{2})*$/.test(tx.data || '0x')) {
+    throw new Error('Invalid swap transaction');
+  }
   const hash = await sendTransaction(config, {
     chainId,
     to: tx.to as `0x${string}`,

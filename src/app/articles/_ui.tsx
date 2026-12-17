@@ -17,6 +17,7 @@ import {
 } from '@/lib/articles';
 import { absUrl, breadcrumbLd } from '@/lib/seo';
 import styles from './articles.module.css';
+import { jsonLdScript } from '@/lib/jsonLd';
 
 export const UI = {
   en: {
@@ -391,7 +392,7 @@ export function JsonLd({ data }: { data: unknown }) {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+      dangerouslySetInnerHTML={{ __html: jsonLdScript(data) }}
     />
   );
 }

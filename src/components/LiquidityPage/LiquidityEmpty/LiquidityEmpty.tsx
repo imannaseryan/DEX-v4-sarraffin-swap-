@@ -5,7 +5,17 @@ import type { LiqCopy } from '@/lib/liquidity/copy';
 import shared from '../shared.module.css';
 import styles from './index.module.css';
 
-export default function LiquidityEmpty({ copy, connectHint }: { copy: LiqCopy; connectHint?: boolean }) {
+export default function LiquidityEmpty({
+  copy,
+  connectHint,
+  onConnect,
+  connectLabel,
+}: {
+  copy: LiqCopy;
+  connectHint?: boolean;
+  onConnect?: () => void;
+  connectLabel?: string;
+}) {
   return (
     <div className={styles.empty}>
       <div className={styles.icon} aria-hidden="true">
@@ -15,6 +25,11 @@ export default function LiquidityEmpty({ copy, connectHint }: { copy: LiqCopy; c
       </div>
       <div className={styles.title}>{connectHint ? copy.positionsConnect : copy.emptyTitle}</div>
       {!connectHint && <p className={shared.muted}>{copy.emptyBody}</p>}
+      {connectHint && onConnect && (
+        <button type="button" className={shared.cta} onClick={onConnect}>
+          {connectLabel ?? copy.connectWallet}
+        </button>
+      )}
     </div>
   );
 }

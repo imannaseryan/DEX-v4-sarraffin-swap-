@@ -10,6 +10,7 @@ import type { ChainKey, TokenInfo } from '@/lib/swap/types';
 import { errorText, isUserRejection } from '@/components/Swap/evmWallet';
 import { usePrefs } from '@/components/Site/prefs';
 import { useWalletState } from '@/components/Wallet/useWalletState';
+import { openWalletSheet } from '@/lib/wallet/openSheet';
 import { DEFAULT_SLIPPAGE_BPS, evmLiquidity } from '@/lib/liquidity/config';
 import { liqCopy } from '@/lib/liquidity/copy';
 import { executeEvmRemove, fetchEvmPositions, hasRiskAck, setRiskAck } from '@/lib/liquidity/evm';
@@ -173,7 +174,12 @@ export default function LiquidityPageClient() {
           <p className={shared.cardSub}>{copy.positionsSub}</p>
 
           {!connected || !owner ? (
-            <LiquidityEmpty copy={copy} connectHint />
+            <LiquidityEmpty
+              copy={copy}
+              connectHint
+              connectLabel={family === 'ton' ? copy.connectTon : copy.connectWallet}
+              onConnect={() => openWalletSheet(family === 'ton' ? 'ton' : 'evm')}
+            />
           ) : positions.status === 'loading' ? (
             <div className={shared.muted}>{copy.positionsLoading}</div>
           ) : positions.status === 'error' ? (

@@ -14,6 +14,7 @@ import mimetypes
 import os
 import sys
 import urllib.request
+import uuid
 
 sys.path.insert(0, "/home/hatch/workspace/karnet/telegram-bot/serverless/deploy")
 from cf import call  # noqa: E402
@@ -45,12 +46,23 @@ def main() -> int:
     branch = sys.argv[3] if len(sys.argv) > 3 else "preview"
 
     files = {}
+    # _headers/_redirects/_routes.json are deployment form fields, not
+    # assets: uploaded as files they are silently served as text and
+    # never applied (verified live 2026-12-17). Collect them here and
+    # attach them to the deployment request below, like wrangler does.
+    special = {}
     for root, _dirs, names in os.walk(dist):
         for name in names:
+            # Source maps never ship to production.
+            if name.endswith(".map"):
+                continue
             full = os.path.join(root, name)
             rel = "/" + os.path.relpath(full, dist).replace(os.sep, "/")
             with open(full, "rb") as fh:
                 data = fh.read()
+            if rel in ("/_headers", "/_redirects", "/_routes.json"):
+                special[rel[1:]] = data
+                continue
             files[rel] = (file_hash(rel, data), data)
     print(f"{len(files)} files, {sum(len(d) for _, d in files.values()) / 1e6:.1f} MB")
 
@@ -91,14 +103,43 @@ def main() -> int:
     boundary = "----pagesdeploy"
     parts = []
 
-    def part(pname, data: bytes, ctype="text/plain"):
+    def part(pname, data: bytes, ctype="text/plain", filename=None):
+        disp = f'name="{pname}"'
+        if filename:
+            disp += f'; filename="{filename}"'
         head = (f"--{boundary}\r\nContent-Disposition: form-data; "
-                f"name=\"{pname}\"\r\nContent-Type: {ctype}\r\n\r\n")
+                f"{disp}\r\nContent-Type: {ctype}\r\n\r\n")
         parts.append(head.encode() + data + b"\r\n")
 
     part("manifest", json.dumps(manifest).encode(), "application/json")
+    for field_name, data in sorted(special.items()):
+        part(field_name, data, filename=field_name)
+        print(f"attached deployment field: {field_name} ({len(data)} bytes)")
+    # Advanced-mode Pages worker: repo-root _worker.js (security headers,
+    # hash-based CSP) travels as a _worker.bundle part — an inner
+    # multipart body (metadata + ES module) whose Content-Type, with its
+    # own boundary, is carried on the outer part. Without this the
+    # deployment would silently drop the worker and its headers.
+    # (Same mechanism as the KRNT deploy script.)
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    worker_path = os.path.join(root, "_worker.js")
+    if os.path.isfile(worker_path):
+        inner_boundary = uuid.uuid4().hex
+        with open(worker_path, "rb") as fh:
+            worker_src = fh.read()
+        inner = b"".join([
+            f"--{inner_boundary}\r\nContent-Disposition: form-data; name=\"metadata\"\r\n\r\n".encode()
+            + json.dumps({"main_module": "_worker.js"}).encode() + b"\r\n",
+            f"--{inner_boundary}\r\nContent-Disposition: form-data; name=\"_worker.js\"; filename=\"_worker.js\"\r\nContent-Type: application/javascript+module\r\n\r\n".encode()
+            + worker_src + b"\r\n",
+            f"--{inner_boundary}--\r\n".encode(),
+        ])
+        part("_worker.bundle", inner,
+             f"multipart/form-data; boundary={inner_boundary}",
+             filename="_worker.bundle")
+        print("attaching _worker.js (advanced-mode Pages worker)")
     part("branch", branch.encode())
-    part("commit_message", b"Sarraff SEO additive upgrade preview (static export)")
+    part("commit_message", b"Sarraff preview (static export + Pages worker CSP hardening)")
     body = b"".join(parts) + f"--{boundary}--\r\n".encode()
     out = call("POST", f"/accounts/{ACCOUNT_ID}/pages/projects/{project}/deployments",
                body, f"multipart/form-data; boundary={boundary}")

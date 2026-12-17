@@ -98,30 +98,69 @@ export async function fetchQuote(req: QuoteRequest): Promise<QuoteResponse> {
   return { best, alternatives, errors };
 }
 
-export async function fetchSwapTx(quoteId: string, recipient?: string): Promise<SwapTxResponse> {
+export async function fetchSwapTx(quoteId: string, recipient?: string, taker?: string): Promise<SwapTxResponse> {
   // `recipient` is forwarded for cross-chain swaps whose destination has no
   // connected wallet (Bitcoin/Tron destinations, or a destination-family
   // wallet) so the Worker builds the transaction for the same receiver the
-  // quote was priced with.
-  const payload = recipient ? { quoteId, recipient } : { quoteId };
+  // quote was priced with. `taker` is the connected source wallet: sent
+  // explicitly so a quote fetched just before connecting (which carries no
+  // taker) still builds instead of failing with taker_required.
+  const payload = {
+    quoteId,
+    ...(taker ? { taker } : {}),
+    ...(recipient ? { recipient } : {}),
+  };
   const body = (await fetchJson('/swap-tx', { method: 'POST', body: JSON.stringify(payload) })) as Record<string, unknown>;
   if (!body || typeof body !== 'object' || !body.kind) {
     throw new SwapApiError('Malformed swap transaction response', 502);
   }
   if (body.kind === 'evm') {
+    // Shape-validate everything the wallet will be asked to sign: a
+    // malformed or hostile API response must fail here, not in the
+    // wallet prompt. (Approvals stay exact-amount in evmWallet.)
+    const EVM_ADDR = /^0x[0-9a-fA-F]{40}$/;
+    const HEX_DATA = /^0x([0-9a-fA-F]{2})*$/;
+    // Providers emit amounts as decimal strings or 0x-hex (PancakeSwap
+    // sends value "0x0"); accept both, normalize to decimal. Anything
+    // else is malformed and rejected.
+    const parseAmount = (raw: unknown): string | null => {
+      const s = String(raw ?? '');
+      if (!/^(0x[0-9a-fA-F]{1,64}|\d{1,78})$/.test(s)) return null;
+      try {
+        return BigInt(s).toString();
+      } catch {
+        return null;
+      }
+    };
+    const to = String(body.to ?? '');
+    const data = String(body.data ?? '0x');
+    const value = parseAmount(body.value ?? '0');
+    const gas = body.gas !== undefined ? parseAmount(body.gas) : undefined;
+    if (!EVM_ADDR.test(to) || !HEX_DATA.test(data) || value === null || gas === null) {
+      throw new SwapApiError('Malformed EVM swap transaction', 502);
+    }
     const approval = body.approval as Record<string, unknown> | undefined;
+    let parsedApproval: { token: string; spender: string; amount: string } | undefined;
+    if (approval) {
+      const token = String(approval.token ?? '');
+      const spender = String(approval.spender ?? '');
+      const amount = parseAmount(approval.amount ?? '0');
+      if (!EVM_ADDR.test(token) || !EVM_ADDR.test(spender) || amount === null || BigInt(amount) <= 0n) {
+        throw new SwapApiError('Malformed token approval in swap transaction', 502);
+      }
+      parsedApproval = { token, spender, amount };
+    }
     return {
       kind: 'evm',
-      to: String(body.to ?? ''),
-      data: String(body.data ?? '0x'),
-      value: String(body.value ?? '0'),
-      gas: body.gas !== undefined ? String(body.gas) : undefined,
-      approval: approval
-        ? { token: String(approval.token ?? ''), spender: String(approval.spender ?? ''), amount: String(approval.amount ?? '0') }
-        : undefined,
+      to,
+      data,
+      value,
+      gas: gas ?? undefined,
+      approval: parsedApproval,
     };
   }
   if (body.kind === 'ton') {
+    const TON_ADDR = /^(-?\d+:[0-9a-fA-F]{64}|[A-Za-z0-9_-]{48})$/;
     const messages = Array.isArray(body.messages)
       ? (body.messages as Record<string, unknown>[]).map((m) => ({
           address: String(m.address ?? ''),
@@ -129,6 +168,12 @@ export async function fetchSwapTx(quoteId: string, recipient?: string): Promise<
           payload: m.payload !== undefined ? String(m.payload) : undefined,
         }))
       : [];
+    if (
+      messages.length === 0 ||
+      messages.some((m) => !TON_ADDR.test(m.address) || !/^\d{1,30}$/.test(m.amount))
+    ) {
+      throw new SwapApiError('Malformed TON swap transaction', 502);
+    }
     return { kind: 'ton', messages, validUntil: typeof body.validUntil === 'number' ? body.validUntil : Math.floor(Date.now() / 1000) + 300 };
   }
   if (body.kind === 'solana') {

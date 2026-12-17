@@ -2,27 +2,16 @@
 
 // Shared building blocks for the liquidity page components.
 import { useEffect, type ReactNode } from 'react';
-import Image from 'next/image';
+import TokenIcon from '../Swap/TokenIcon';
 import type { TokenInfo } from '@/lib/swap/types';
 import styles from './shared.module.css';
 
 export function TokenGlyph({ token }: { token: TokenInfo }) {
-  if (token.symbol === 'KRNT') {
-    return (
-      <span className={styles.tokenGlyph}>
-        <Image width={24} height={24} sizes="100vw" alt="" src="/homePage/icon/logo.svg" />
-      </span>
-    );
-  }
-  if (token.logoURI) {
-    return (
-      <span className={styles.tokenGlyph}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={token.logoURI} alt="" width={24} height={24} />
-      </span>
-    );
-  }
-  return <span className={styles.tokenGlyph}>{token.symbol.slice(0, 1)}</span>;
+  return (
+    <span className={styles.tokenGlyph}>
+      <TokenIcon token={token} size={24} />
+    </span>
+  );
 }
 
 export function DetailRow({ label, children }: { label: string; children: ReactNode }) {

@@ -9,6 +9,42 @@ import path from 'node:path';
 import { marked } from 'marked';
 import type { Lang } from './content';
 
+// Articles are published autonomously (daily-article pipeline), so the
+// markdown renderer must never pass raw HTML through: a compromised or
+// prompt-injected article would otherwise become stored XSS on
+// sarraff.in. Raw HTML tokens are escaped to inert text, and link /
+// image targets are restricted to safe schemes.
+const SAFE_HREF = /^(https?:|mailto:|\/|#|\.)/i;
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+marked.use({
+  renderer: {
+    html({ text }: { text: string }) {
+      return escapeHtml(text);
+    },
+    link({ href, title, tokens }: { href: string; title?: string | null; tokens: unknown[] }) {
+      const text = this.parser.parseInline(tokens as never);
+      if (!SAFE_HREF.test(href.trim())) return text;
+      const titleAttr = title ? ` title="${escapeHtml(title)}"` : '';
+      const external = /^https?:/i.test(href) && !href.includes('sarraff.in');
+      const rel = external ? ' rel="noopener noreferrer"' : '';
+      return `<a href="${escapeHtml(href)}"${titleAttr}${rel}>${text}</a>`;
+    },
+    image({ href, title, text }: { href: string; title?: string | null; text: string }) {
+      if (!/^https:\/\//i.test(href.trim()) && !href.startsWith('/')) return escapeHtml(text);
+      const titleAttr = title ? ` title="${escapeHtml(title)}"` : '';
+      return `<img src="${escapeHtml(href)}" alt="${escapeHtml(text)}"${titleAttr} loading="lazy" />`;
+    },
+  },
+});
+
 export type ArticleLang = 'en' | 'fa' | 'ru';
 
 export const ARTICLE_LANGS: ArticleLang[] = ['en', 'fa', 'ru'];

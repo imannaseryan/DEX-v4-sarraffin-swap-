@@ -67,7 +67,7 @@ export default function SiteHeader({ active, lang: forcedLang }: { active: SiteS
               <div className={homeStyles.title}>{c[item.key]}</div>
               {item.icon && (
                 <div className={homeStyles.iconWrapper}>
-                  <Image className={homeStyles.iconbase} width={16} height={16} sizes="100vw" alt="" src="homePage/icon/base.svg" />
+                  <Image className={homeStyles.iconbase} width={16} height={16} sizes="100vw" alt="" src="/homePage/icon/base.svg" />
                 </div>
               )}
             </Link>
@@ -81,7 +81,7 @@ export default function SiteHeader({ active, lang: forcedLang }: { active: SiteS
       </div>
       <div className={homeStyles.itemRight}>
         <Prefs lang={lang} theme={theme} onLang={applyLang} onTheme={applyTheme} />
-        <Image className={homeStyles.iconuser} width={40} height={40} sizes="100vw" alt="" src="homePage/icon/user.svg" />
+        <Image className={homeStyles.iconuser} width={40} height={40} sizes="100vw" alt="" src="/homePage/icon/user.svg" />
         <WalletTag lang={lang} />
       </div>
     </div>

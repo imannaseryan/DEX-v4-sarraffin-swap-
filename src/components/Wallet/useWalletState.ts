@@ -18,12 +18,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAccount, useConfig, useConnect, useDisconnect, useSwitchChain } from 'wagmi';
 import { openEvmWalletModal } from '@/lib/wallet/evmModal';
+import type { WalletFamily } from '@/lib/wallet/openSheet';
 import { hasProjectId } from '@/config';
 import { CHAINS } from '@/lib/swap/chains';
 import { SWAP_CHAINS } from '@/lib/swap/config';
 import type { ChainKey } from '@/lib/swap/types';
 
-export type WalletFamily = 'evm' | 'ton' | 'solana';
+export type { WalletFamily };
 
 export interface EvmNetworkOption {
   key: ChainKey;
@@ -79,8 +80,17 @@ export interface WalletState {
     switchingTo: number | null;
     /** True when the Reown project id is set (WalletConnect QR available). */
     hasWalletConnect: boolean;
-    /** Injected / EIP-6963 wallets available for direct connect. */
+    /**
+     * Wallets actually detected in this browser (EIP-6963 named wallets,
+     * plus the generic injected connector only when a provider exists).
+     * Empty on mobile browsers without a wallet — the sheet then shows
+     * wallet-app deep links instead of a dead connect button.
+     */
     connectors: EvmConnectorOption[];
+    /** True when an injected EVM provider (window.ethereum) exists. */
+    hasInjectedProvider: boolean;
+    /** Re-run provider detection (sheet open, autoconnect polling). */
+    refreshDetected: () => void;
     error: WalletError | null;
     connect: () => void;
     connectWithConnector: (connectorId: string) => void;
@@ -210,11 +220,39 @@ export function useWalletState(): WalletState {
     };
   }, [evmConnected, evmChainId, evmAddress, wagmiConfig.chains]);
 
+  // Injected-provider detection. wagmi always lists its generic injected
+  // connector, even where no provider exists (mobile Safari) — treating
+  // that as "a wallet is available" produced a dead Connect button and
+  // hid the deep-link fallback (owner report 2026-12-17). Detection is
+  // provider-based: window.ethereum presence, refreshed on EIP-6963
+  // announcements (wallet browsers inject late) and on demand.
+  const [hasInjectedProvider, setHasInjectedProvider] = useState(false);
+  const refreshEvmDetected = useCallback(() => {
+    if (typeof window === 'undefined') return;
+    setHasInjectedProvider(!!(window as unknown as { ethereum?: unknown }).ethereum);
+  }, []);
+
+  useEffect(() => {
+    refreshEvmDetected();
+    const onAnnounce = () => refreshEvmDetected();
+    window.addEventListener('eip6963:announceProvider', onAnnounce);
+    // Some wallet browsers inject after load; poll briefly.
+    const t1 = window.setTimeout(refreshEvmDetected, 600);
+    const t2 = window.setTimeout(refreshEvmDetected, 1800);
+    return () => {
+      window.removeEventListener('eip6963:announceProvider', onAnnounce);
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, [refreshEvmDetected]);
+
   const connectorOptions = useMemo<EvmConnectorOption[]>(() => {
-    // Prefer named EIP-6963 wallets; the generic injected connector is a
-    // duplicate of one of them and only shows when nothing was discovered.
-    const named = connectors.filter((c) => c.id !== 'injected');
-    const list = named.length > 0 ? named : connectors;
+    // Named EIP-6963 wallets are real detections. The generic injected
+    // connector counts only when a provider actually exists, and is a
+    // duplicate of a named wallet when one was discovered.
+    const named = connectors.filter((c) => c.id !== 'injected' && c.id !== 'walletConnect');
+    const generic = connectors.find((c) => c.id === 'injected');
+    const list = named.length > 0 ? named : generic && hasInjectedProvider ? [generic] : [];
     const seen = new Set<string>();
     return list
       .filter((c) => {
@@ -225,15 +263,15 @@ export function useWalletState(): WalletState {
       })
       .map((c) => ({
         id: c.id,
-        name: c.id === 'injected' ? 'Browser extension wallet' : c.name,
+        name: c.id === 'injected' ? 'Browser wallet' : c.name,
         icon: c.icon,
         injected: c.id === 'injected' || !!c.rdns,
       }));
-  }, [connectors]);
+  }, [connectors, hasInjectedProvider]);
 
   const connectWithConnector = useCallback(
     (connectorId: string) => {
-      const connector = connectors.find((c) => c.id === connectorId) ?? connectors[0];
+      const connector = connectors.find((c) => c.id === connectorId);
       if (!connector) {
         setEvmError({ code: 'no-wallet' });
         return;
@@ -273,10 +311,11 @@ export function useWalletState(): WalletState {
   const connectEvm = useCallback(() => {
     setEvmError(null);
     setEvmAttempting(true);
-    // Direct-connect fallback target: an injected extension wallet. Never
-    // the WalletConnect connector — with an unreachable relay it would
-    // pend forever instead of failing into the error state.
-    const fallback = connectorOptions.find((c) => c.injected) ?? connectorOptions[0];
+    // Direct-connect fallback target: a detected injected wallet
+    // (connectorOptions only lists real detections). Never the
+    // WalletConnect connector — with an unreachable relay it would pend
+    // forever instead of failing into the error state.
+    const fallback = connectorOptions[0];
     if (!hasProjectId) {
       // Placeholder mode: no WalletConnect relay — connect injected
       // wallets directly (the modal lists them per wallet).
@@ -570,6 +609,8 @@ export function useWalletState(): WalletState {
       switchingTo: switching ? switchVars?.chainId ?? null : null,
       hasWalletConnect: hasProjectId,
       connectors: connectorOptions,
+      hasInjectedProvider,
+      refreshDetected: refreshEvmDetected,
       error: evmError,
       connect: connectEvm,
       connectWithConnector,

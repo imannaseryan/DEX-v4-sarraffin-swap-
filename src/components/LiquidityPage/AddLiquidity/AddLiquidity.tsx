@@ -14,6 +14,7 @@ import { FALLBACK_TOKENS } from '@/lib/swap/tokens';
 import type { ChainKey, TokenInfo } from '@/lib/swap/types';
 import { errorText, fetchErc20Meta, isUserRejection } from '@/components/Swap/evmWallet';
 import type { WalletState } from '@/components/Wallet/useWalletState';
+import { openWalletSheet } from '@/lib/wallet/openSheet';
 import { DEFAULT_SLIPPAGE_BPS, LIQUIDITY_CHAINS, PANCAKE_V2_POOL_FEE_BPS, SLIPPAGE_OPTIONS_BPS, STON_LP_DECIMALS, evmLiquidity } from '@/lib/liquidity/config';
 import { fill, type LiqCopy } from '@/lib/liquidity/copy';
 import { executeEvmAdd, fetchEvmBalances, fetchPoolState } from '@/lib/liquidity/evm';
@@ -331,7 +332,7 @@ export default function AddLiquidity({
       return {
         label: family === 'ton' ? copy.connectTon : copy.connectWallet,
         disabled: false,
-        onClick: () => (family === 'ton' ? wallet.ton.connect() : wallet.evm.connect()),
+        onClick: () => openWalletSheet(family === 'ton' ? 'ton' : 'evm'),
       };
     }
     if (wrongChain) {

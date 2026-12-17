@@ -8,6 +8,9 @@ const nextConfig: NextConfig = {
   output: "export",
   trailingSlash: true,
   images: { unoptimized: true },
+  // Never ship browser source maps (deploy tooling also strips any
+  // stray .map files Next emits for polyfill chunks).
+  productionBrowserSourceMaps: false,
 };
 
 export default nextConfig;

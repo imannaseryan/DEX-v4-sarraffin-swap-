@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { SiteShell } from "@/components/Site/SiteHeader";
 import LiquidityPageClient from "@/components/LiquidityPage/LiquidityPageClient";
 import { absUrl, breadcrumbLd, organizationLd, pageMetadata } from "@/lib/seo";
+import { jsonLdScript } from '@/lib/jsonLd';
 
 export const metadata: Metadata = {
   ...pageMetadata({
@@ -21,7 +22,7 @@ export default function LiquidityPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify([
+          __html: jsonLdScript([
             organizationLd(),
             breadcrumbLd([
               { name: "Sarraff", url: absUrl("/") },

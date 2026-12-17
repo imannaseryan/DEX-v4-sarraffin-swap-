@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAccount, useChainId, useDisconnect, useSwitchChain } from 'wagmi';
-import { openEvmWalletModal } from '@/lib/wallet/evmModal';
+import { openWalletSheet } from '@/lib/wallet/openSheet';
 import { getBalance } from '@wagmi/core';
 import { config } from '@/config';
 import type { Lang } from '@/lib/content';
@@ -82,7 +82,10 @@ export function useSwapEngine(lang: Lang = 'en', initialAmount = '100') {
   const evmChainId = useChainId();
   const { switchChain, isPending: switching } = useSwitchChain();
   const { disconnect: disconnectEvm } = useDisconnect();
-  const openEvmModal = openEvmWalletModal;
+  // Connect CTAs open the Sarraff connect sheet (detection + deep links
+  // live there) — never a wallet stack directly, so a missing provider
+  // can't look like a dead button.
+  const openEvmModal = () => openWalletSheet('evm');
 
   const sellDef = CHAINS[sellChain];
   const buyDef = CHAINS[buyChain];
@@ -469,7 +472,11 @@ export function useSwapEngine(lang: Lang = 'en', initialAmount = '100') {
     setFailMessage(null);
     setExecPhase('swapping');
     try {
-      const tx = await fetchSwapTx(selectedQuote.quoteId, crossFamily || destinationOnly ? recipientAddress ?? undefined : undefined);
+      const tx = await fetchSwapTx(
+        selectedQuote.quoteId,
+        crossFamily || destinationOnly ? recipientAddress ?? undefined : undefined,
+        sourceAddress ?? undefined,
+      );
       let res: SwapResult = {
         receivedText: `${formatAmount(selectedQuote.buyAmount, buyToken.decimals)} ${buyToken.symbol}`,
       };
@@ -523,8 +530,8 @@ export function useSwapEngine(lang: Lang = 'en', initialAmount = '100') {
     if (execPhase === 'swapping') return { kind: 'busy', label: t.confirmInWallet, disabled: true };
     if (!sourceAddress) {
       if (sourceFamily === 'evm') return { kind: 'connect-evm', label: t.connectWallet, disabled: false, onClick: () => void openEvmModal() };
-      if (sourceFamily === 'ton') return { kind: 'connect-ton', label: t.connectTonWallet, disabled: tonConnecting, onClick: connectTon };
-      return { kind: 'connect-solana', label: t.connectWallet, disabled: solConnecting };
+      if (sourceFamily === 'ton') return { kind: 'connect-ton', label: t.connectTonWallet, disabled: tonConnecting, onClick: () => openWalletSheet('ton') };
+      return { kind: 'connect-solana', label: t.connectWallet, disabled: solConnecting, onClick: () => openWalletSheet('solana') };
     }
     if (destinationOnly && !manualRecipient) {
       return {
@@ -535,8 +542,8 @@ export function useSwapEngine(lang: Lang = 'en', initialAmount = '100') {
     }
     if (crossFamily && !recipientAddress) {
       if (buyDef.family === 'evm') return { kind: 'connect-evm', label: `${t.connectWallet} (${buyDef.name})`, disabled: false, onClick: () => void openEvmModal() };
-      if (buyDef.family === 'ton') return { kind: 'connect-ton', label: t.connectTonWallet, disabled: tonConnecting, onClick: connectTon };
-      return { kind: 'connect-solana', label: t.connectWallet, disabled: solConnecting };
+      if (buyDef.family === 'ton') return { kind: 'connect-ton', label: t.connectTonWallet, disabled: tonConnecting, onClick: () => openWalletSheet('ton') };
+      return { kind: 'connect-solana', label: t.connectWallet, disabled: solConnecting, onClick: () => openWalletSheet('solana') };
     }
     if (wrongNetwork) {
       return {

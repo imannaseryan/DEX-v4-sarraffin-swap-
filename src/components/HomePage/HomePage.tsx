@@ -7,6 +7,7 @@ import styles from './index.module.css';
 import ButtonFaq from '../ButtonElement/ButtonFaq';
 import Link from 'next/link';
 import { useSwapEngine } from '../Swap/useSwapEngine';
+import TokenIcon from '../Swap/TokenIcon';
 import { CHAINS, DESTINATION_CHAINS, SOURCE_CHAINS } from '@/lib/swap/chains';
 import { formatAmount, formatBpsPct, formatUsd, rateText, sanitizeAmountInput, shortenAddress } from '@/lib/swap/format';
 import { fill } from '@/lib/swap/i18n';
@@ -23,18 +24,9 @@ import WalletTag from '../Wallet/WalletTag';
 // The old hardcoded rate is gone: a failed quote looks failed.
 
 function TokenGlyph({ token }: { token: TokenInfo }) {
-  // Keep the owner's own icons for the default pair.
-  if (token.symbol === 'KRNT') {
-    return <Image className={styles.iconbase3} width={24} height={24} sizes="100vw" alt="" src="/homePage/icon/logo.svg" />;
-  }
-  if (token.symbol === 'WBNB') {
-    return <Image className={styles.iconbase3} width={24} height={24} sizes="100vw" alt="" src="liquidityPage/icon/ETH.svg" />;
-  }
-  if (token.logoURI) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img className={`${styles.iconbase3} ${styles.tokenImg}`} src={token.logoURI} alt="" width={24} height={24} />;
-  }
-  return <span className={`${styles.iconbase3} ${styles.tokenInitial}`}>{token.symbol.slice(0, 1)}</span>;
+  // Self-hosted icons with absolute paths + avatar fallback (TokenIcon):
+  // relative srcs used to 404 after client-side navigation.
+  return <TokenIcon token={token} size={24} className={styles.iconbase3} />;
 }
 
 function TokenPanel({
@@ -250,13 +242,13 @@ const HomePage: NextPage = () => {
             <Link href="/minting/" className={styles.menuItemHorizontalitem2} style={{ textDecoration: 'none' }}>
               <div className={styles.title}>{c.minting}</div>
               <div className={styles.iconWrapper}>
-                <Image className={styles.iconbase} width={16} height={16} sizes="100vw" alt="" src="homePage/icon/base.svg" />
+                <Image className={styles.iconbase} width={16} height={16} sizes="100vw" alt="" src="/homePage/icon/base.svg" />
               </div>
             </Link>
             <Link href="/developer/" className={styles.menuItemHorizontalitem2} style={{ textDecoration: 'none' }}>
               <div className={styles.title}>{c.developer}</div>
               <div className={styles.iconWrapper}>
-                <Image className={styles.iconbase} width={16} height={16} sizes="100vw" alt="" src="homePage/icon/base.svg" />
+                <Image className={styles.iconbase} width={16} height={16} sizes="100vw" alt="" src="/homePage/icon/base.svg" />
               </div>
             </Link>
           </nav>
@@ -268,20 +260,20 @@ const HomePage: NextPage = () => {
         </div>
         <div className={styles.itemRight}>
           <Prefs lang={lang} theme={theme} onLang={applyLang} onTheme={applyTheme} />
-          <Image className={styles.iconuser} width={40} height={40} sizes="100vw" alt="" src="homePage/icon/user.svg" />
+          <Image className={styles.iconuser} width={40} height={40} sizes="100vw" alt="" src="/homePage/icon/user.svg" />
           <WalletTag lang={lang} />
         </div>
       </div>
 
       <div className={styles.mainContent}>
         <div className={styles.mbListicon6}>
-          <Image className={styles.coinIcon} width={52} height={32} sizes="100vw" alt="" src="homePage/icon/coin.svg" />
+          <Image className={styles.coinIcon} width={52} height={32} sizes="100vw" alt="" src="/homePage/icon/coin.svg" />
           <div className={styles.info}>
             <div className={styles.busdusdc} dir="ltr">
               <span className={styles.busd}>{e.sellToken.symbol}/</span>
               <b className={styles.usdc}>{e.buyToken.symbol}</b>
             </div>
-            <Image className={styles.iconiconarrowExchangeSwap} width={24} height={24} sizes="100vw" alt="" src="homePage/icon/arrow-exchange-swap.svg" />
+            <Image className={styles.iconiconarrowExchangeSwap} width={24} height={24} sizes="100vw" alt="" src="/homePage/icon/arrow-exchange-swap.svg" />
           </div>
         </div>
         <b className={styles.usdc1} dir="ltr">{rateLine}</b>
@@ -403,7 +395,7 @@ const HomePage: NextPage = () => {
               title={c.flip}
               aria-label={c.flip}
             >
-              <Image className={styles.iconiconarrowDown2} width={32} height={32} sizes="100vw" alt="" src="homePage/icon/arrow-down-2.svg" />
+              <Image className={styles.iconiconarrowDown2} width={32} height={32} sizes="100vw" alt="" src="/homePage/icon/arrow-down-2.svg" />
             </button>
           </div>
 
@@ -481,7 +473,7 @@ const HomePage: NextPage = () => {
 
           <div className={styles.info}>
             <div className={styles.bsc} dir="ltr">{rateLine}</div>
-            <Image className={styles.iconiconarrowExchangeSwap} width={24} height={24} sizes="100vw" alt="" src="homePage/icon/arrow-exchange-swap.svg" />
+            <Image className={styles.iconiconarrowExchangeSwap} width={24} height={24} sizes="100vw" alt="" src="/homePage/icon/arrow-exchange-swap.svg" />
           </div>
 
           {q && e.quote.status !== 'quote-error' && (
@@ -607,25 +599,14 @@ const HomePage: NextPage = () => {
           )}
 
           <div className={styles.btn5}>
-            {e.cta.kind === 'connect-solana' ? (
-              <div className={styles.solRow}>
-                <button type="button" className={styles.btn6} onClick={() => e.connectSolana('phantom')} disabled={e.solConnecting}>
-                  <b className={styles.bsc}>Phantom</b>
-                </button>
-                <button type="button" className={styles.btn6} onClick={() => e.connectSolana('solflare')} disabled={e.solConnecting}>
-                  <b className={styles.bsc}>Solflare</b>
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                className={`${styles.btn6} ${e.cta.kind === 'arm' ? styles.btnArm : ''}`}
-                onClick={e.cta.onClick}
-                disabled={e.cta.disabled}
-              >
-                <b className={styles.bsc}>{e.cta.label}</b>
-              </button>
-            )}
+            <button
+              type="button"
+              className={`${styles.btn6} ${e.cta.kind === 'arm' ? styles.btnArm : ''}`}
+              onClick={e.cta.onClick}
+              disabled={e.cta.disabled}
+            >
+              <b className={styles.bsc}>{e.cta.label}</b>
+            </button>
             {helperText &&
               (e.sourceAddress ? (
                 <div className={styles.enterAnAmount}>{helperText}</div>
@@ -655,7 +636,7 @@ const HomePage: NextPage = () => {
         <div className={styles.chart}>
           <div className={styles.chart1}>
             <div className={styles.chartChild} />
-            <Image className={styles.chartItem} width={841} height={293.5} sizes="100vw" alt="" src="homePage/icon/Vector 17.svg" />
+            <Image className={styles.chartItem} width={841} height={293.5} sizes="100vw" alt="" src="/homePage/icon/Vector 17.svg" />
           </div>
           <div className={styles.time}>
             <div className={styles.bsc} dir="ltr">11:30 AM</div>

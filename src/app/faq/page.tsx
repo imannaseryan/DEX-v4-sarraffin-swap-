@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { FAQ, faqLd } from '@/lib/faq';
 import { absUrl, breadcrumbLd, organizationLd, pageMetadata } from '@/lib/seo';
 import FaqClient from './FaqClient';
+import { jsonLdScript } from '@/lib/jsonLd';
 
 export const metadata: Metadata = pageMetadata({
   lang: 'en',
@@ -17,7 +18,7 @@ export default function FaqPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify([
+          __html: jsonLdScript([
             organizationLd(),
             breadcrumbLd([
               { name: 'Sarraff', url: absUrl('/') },

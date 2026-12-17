@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import HomePage from "@/components/HomePage/HomePage";
 import { absUrl, organizationLd, pageMetadata, swapLd, websiteLd } from "@/lib/seo";
+import { jsonLdScript } from '@/lib/jsonLd';
 
 export const metadata: Metadata = {
   ...pageMetadata({
@@ -21,7 +22,7 @@ export default function Home() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify([
+          __html: jsonLdScript([
             organizationLd(),
             websiteLd(),
             swapLd(

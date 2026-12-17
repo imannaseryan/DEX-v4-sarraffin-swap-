@@ -15,6 +15,7 @@ import {
 } from 'wagmi';
 import { usePrefs, type UiLang } from '../Site/prefs';
 import { EVM_NETWORKS, useWalletState, type WalletFamily } from '../Wallet/useWalletState';
+import { openWalletSheet } from '@/lib/wallet/openSheet';
 import { CHAINS } from '@/lib/swap/chains';
 import { ERC20_TEMPLATE_ABI, ERC20_TEMPLATE_BYTECODE } from '@/lib/mint/erc20Template';
 import styles from './mint.module.css';
@@ -692,14 +693,9 @@ export default function MintPage() {
             {!familyConnected ? (
               <>
                 <p className={styles.note}>{c.connectFirst}</p>
-                {family === 'evm' && <button type="button" className={styles.cta} onClick={wallet.evm.connect}>{c.connectEvm}</button>}
-                {family === 'ton' && <button type="button" className={styles.cta} onClick={wallet.ton.connect}>{c.connectTon}</button>}
-                {family === 'solana' && (
-                  <div className={styles.solBtns}>
-                    <button type="button" className={styles.smallBtn} onClick={() => wallet.solana.connect('phantom')}>Phantom</button>
-                    <button type="button" className={styles.smallBtn} onClick={() => wallet.solana.connect('solflare')}>Solflare</button>
-                  </div>
-                )}
+                {family === 'evm' && <button type="button" className={styles.cta} onClick={() => openWalletSheet('evm')}>{c.connectEvm}</button>}
+                {family === 'ton' && <button type="button" className={styles.cta} onClick={() => openWalletSheet('ton')}>{c.connectTon}</button>}
+                {family === 'solana' && <button type="button" className={styles.cta} onClick={() => openWalletSheet('solana')}>{c.connectSol}</button>}
               </>
             ) : evmWrongNetwork ? (
               <button type="button" className={styles.cta} disabled={wallet.evm.switching} onClick={() => wallet.evm.switchNetwork(evmChainSel)}>
