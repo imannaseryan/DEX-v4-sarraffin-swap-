@@ -17,7 +17,7 @@
 // so a connection made here is the connection the swap executes with.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAccount, useConfig, useConnect, useDisconnect, useSwitchChain } from 'wagmi';
-import { useWeb3Modal } from '@web3modal/wagmi/react';
+import { openEvmWalletModal } from '@/lib/wallet/evmModal';
 import { hasProjectId } from '@/config';
 import { CHAINS } from '@/lib/swap/chains';
 import { SWAP_CHAINS } from '@/lib/swap/config';
@@ -172,7 +172,6 @@ export function useWalletState(): WalletState {
   // stick on while AppKit initializes (e.g. unreachable project config);
   // the Connect button must never be held hostage by that state.
   const [evmAttempting, setEvmAttempting] = useState(false);
-  const { open: openReown } = useWeb3Modal();
   const [evmError, setEvmError] = useState<WalletError | null>(null);
 
   const evmConnected = account.isConnected;
@@ -290,8 +289,11 @@ export function useWalletState(): WalletState {
       else setEvmError({ code: 'no-wallet' });
     };
     try {
-      const opened = openReown() as unknown as Promise<void> | undefined;
-      opened?.catch(() => runFallback());
+      // Lazy modal: resolves false when the wallet UI stack could not
+      // load — fall back to the injected wallet instead of a dead tap.
+      void openEvmWalletModal().then((opened) => {
+        if (!opened) runFallback();
+      });
       // Watchdog: if the Reown modal never actually renders (project
       // config unreachable — AppKit leaves an empty, transparent host
       // element), connect the injected wallet directly instead of
@@ -323,7 +325,7 @@ export function useWalletState(): WalletState {
     } catch {
       runFallback();
     }
-  }, [connectWithConnector, connectorOptions, openReown]);
+  }, [connectWithConnector, connectorOptions]);
 
   const switchNetwork = useCallback(
     (chainId: number) => {

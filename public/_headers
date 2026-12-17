@@ -1,0 +1,4 @@
+# Hashed build assets are immutable; HTML keeps the Pages default
+# revalidation so a redeploy never pairs stale HTML with missing chunks.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable

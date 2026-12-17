@@ -1,6 +1,5 @@
-import { defaultWagmiConfig } from '@web3modal/wagmi/react/config';
 import { cookieStorage, createConfig, createStorage, http } from 'wagmi';
-import { injected } from 'wagmi/connectors';
+import { injected, walletConnect } from 'wagmi/connectors';
 import type { Storage } from '@wagmi/core';
 import { arbitrum, avalanche, base, bsc, bscTestnet, mainnet, optimism, polygon } from 'wagmi/chains';
 import type { Chain } from 'wagmi/chains';
@@ -44,17 +43,21 @@ const evmChains = SWAP_CHAINS.filter((c) => c.enabled && c.family === 'evm')
 const chains = [...evmChains, bscTestnet] as const;
 const chainTuple = chains as unknown as readonly [Chain, ...Chain[]];
 
+// Plain wagmi config (no @web3modal import): the AppKit modal UI loads
+// lazily on the first connect tap (src/lib/wallet/evmModal.ts) so a
+// wallet-stack chunk failure can never block page hydration. With the
+// owner's Reown project id set, the WalletConnect connector joins the
+// injected ones; the lazy modal drives it. Social/email auth was part
+// of the old defaultWagmiConfig and returns with the modal if enabled.
 export const config = projectId
-  ? defaultWagmiConfig({
+  ? createConfig({
       chains: chainTuple,
-      projectId,
-      metadata,
-      auth: {
-        email: true,
-        socials: ['google', 'x', 'github', 'discord', 'apple'],
-        showWallets: true,
-        walletFeatures: true
-      },
+      connectors: [
+        injected(),
+        walletConnect({ projectId, metadata, showQrModal: false }),
+      ],
+      multiInjectedProviderDiscovery: true,
+      transports: Object.fromEntries(chains.map((c) => [c.id, http()])),
       ssr: true,
       storage: createStorage({
         storage: cookieStorage

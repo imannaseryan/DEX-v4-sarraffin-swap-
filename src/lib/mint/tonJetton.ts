@@ -1,24 +1,27 @@
-// TON jetton deployment — standard TEP-74 jetton minter + wallet contracts.
+// TON jetton deployment — the exact minter + wallet code pair running
+// the live KRNT jetton (master EQCxjVmStoNp6wNIjMFkUDcR29ujLkRvRrTKmsI-
+// f5G8r_M-), read from chain 2026-12-17. The earlier assets-sdk pair had
+// different code hashes and a different deploy flow; this pair is the
+// canonical one the ecosystem already trusts. Cell hashes:
+//   minter code hash 6bf8f48ca97d3fd9c8e553344efe7af030c322459e2ee2197a052162f1961bfb
+//   wallet code hash 7bfa53bce90ce26cd368ec2989eba2bd15d286104742f0e04659f485a03012ba
 //
-// Code cells: the standard compiled jetton-minter / jetton-wallet code as
-// shipped by @ton-community/assets-sdk v0.0.5 (the TON Community assets
-// SDK; its contracts are built from the canonical ton-blockchain
-// token-contract sources). Cell hashes are pinned below so the deployed
-// code can be audited against the package:
-//   minter code hash 0571976c63ec1b7550230a2609dbedb36e1b64ef8d022a16b34ea57063185b2f
-//   wallet code hash a760d629d5343e76d045017d9dc216fc8a307a8377815feb2b0a5c490e733486
-//
-// Flow (the standard jetton deploy): one internal message to the computed
-// minter address carrying the StateInit (code + data with totalSupply 0,
-// admin = deployer, TEP-64 on-chain metadata content, wallet code) and a
-// mint body (op 21) that mints the initial supply to the admin's jetton
-// wallet. The minter address is a deterministic function of the StateInit,
-// so it is known before sending.
+// Flow (proven in @ton/sandbox against these exact code cells, and the
+// same shape as the KRNT master's own deploy transaction): one message
+// to the computed minter address carrying the StateInit (code + data:
+// totalSupply 0, admin = deployer, TEP-64 content ref, 2 trailing zero
+// bits — the wallet code is embedded in the minter code, not in data)
+// and a deploy body (op 0x642b7d07: admin, internal-transfer ref with
+// the initial supply, forward TON amount) that deploys and mints the
+// initial supply to the admin's jetton wallet in one step. The minter
+// address is a deterministic function of the StateInit, so it is known
+// before sending. Note: this minter does not accept the legacy op-21
+// mint body (exit 65535); the deploy op is its mint path.
 
-export const JETTON_MINTER_CODE_BOC = 'te6cckECDgEAAqMAART/APSkE/S88sgLAQIBYgILAgLMAwoB9dkGOASS+B8ADoaYGAuNhJL4HwfSB9IBj9ABi465D9ABj9ABg51NoAAWmP6Z/2omh9AH0gamoYQAqpOF1HGZqamxsommOC+XAkgX0gfQBqGBBoQDBrkP0AGBKIGigheASKUCgZ5CgCfQEsZ4tmZmT2qnBBCD3uy+8pOF1AQE9I7gNjc3AfoA+kD4KFQSBnBUIBNUFAPIUAT6AljPFgHPFszJIsjLARL0APQAywDJ+QBwdMjLAsoHy//J0FAGxwXy4EqhA0VFyFAE+gJYzxbMzMntVAH6QDAg1wsBwwCRW+MN4IIQLHa5c1JwuuMCNTc3I8AD4wI1AsAEBQYICQA+ghDVMnbbcIAQyMsFUAPPFiL6AhLLassfyz/JgEL7AAH+Nl8DggiYloAVoBW88uBLAvpA0wAwlcghzxbJkW3ighDRc1QAcIAYyMsFUAXPFiT6AhTLahPLHxTLPyP6RDBwuo4z+ChEA3BUIBNUFAPIUAT6AljPFgHPFszJIsjLARL0APQAywDJ+QBwdMjLAsoHy//J0M8WlmwicAHLAeL0AAcACsmAQPsAADQzUDXHBfLgSQP6QDBZyFAE+gJYzxbMzMntVABCjhhRJMcF8uBJ1DBDAMhQBPoCWM8WzMzJ7VTgXwWED/LwAJOz8FCIBuCoQCaoKAeQoAn0BLGeLAOeLZmSRZGWAiXoAegBlgGSQfIA4OmRlgWUD5f/k6DvADGRlgqxniygCfQEJ5bWJZmZkuP2AQIDemAMDQB9rbz2omh9AH0gamoYNhj8FAC4KhAJqgoB5CgCfQEsZ4sA54tmZJFkZYCJegB6AGWAZPyAODpkZYFlA+X/5OhAAB+vFvaiaH0AfSBqahg/qpBAkHLobw==';
-export const JETTON_WALLET_CODE_BOC = 'te6cckECEgEAAzQAART/APSkE/S88sgLAQIBYgIRAgLMAwYCAdQEBQDDCDHAJJfBOAB0NMDAXGwlRNfA/AL4PpA+kAx+gAxcdch+gAx+gAwc6m0AALTH4IQD4p+pVIgupUxNFnwCOCCEBeNRRlSILqWMUREA/AJ4DWCEFlfB7y6k1nwCuBfBIQP8vCAAET6RDBwuvLhTYAIBSAcOAgEgCAoB8QD0z/6APpAIfAB7UTQ+gD6QPpA1DBRNqFSKscF8uLBKML/8uLCVDRCcFQgE1QUA8hQBPoCWM8WAc8WzMkiyMsBEvQA9ADLAMkg+QBwdMjLAsoHy//J0AT6QPQEMfoAINdJwgDy4sR3gBjIywVQCM8WcPoCF8trE8yAJAK6CEBeNRRnIyx8Zyz9QB/oCIs8WUAbPFiX6AlADzxbJUAXMI5FykXHiUAioE6CCCOThwKoAggiYloCgoBS88uLFBMmAQPsAECPIUAT6AljPFgHPFszJ7VQD9ztRND6APpA+kDUMAjTP/oAUVGgBfpA+kBTW8cFVHNtcFQgE1QUA8hQBPoCWM8WAc8WzMkiyMsBEvQA9ADLAMn5AHB0yMsCygfL/8nQUA3HBRyx8uLDCvoAUaihggiYloCCCJiWgBK2CKGCCOThwKAYoSfjDyXXCwHDACOALDA0AcFJ5oBihghBzYtCcyMsfUjDLP1j6AlAHzxZQB88WyXGAEMjLBSTPFlAG+gIVy2oUzMlx+wAQJBAjAA4QSRA4N18EAHbCALCOIYIQ1TJ223CAEMjLBVAIzxZQBPoCFstqEssfEss/yXL7AJM1bCHiA8hQBPoCWM8WAc8WzMntVAIBIA8QANs7UTQ+gD6QPpA1DAH0z/6APpAMFFRoVJJxwXy4sEnwv/y4sKCCOThwKoAFqAWvPLiw4IQe92X3sjLHxXLP1AD+gIizxYBzxbJcYAYyMsFJM8WcPoCy2rMyYBA+wBAE8hQBPoCWM8WAc8WzMntVIACDIAg1yHtRND6APpA+kDUMATTH4IQF41FGVIguoIQe92X3hO6ErHy4sXTPzH6ADAToFAjyFAE+gJYzxYBzxbMye1UgABug9gXaiaH0AfSB9IGoYfCn2Es=';
-export const JETTON_MINTER_CODE_HASH = '0571976c63ec1b7550230a2609dbedb36e1b64ef8d022a16b34ea57063185b2f';
-export const JETTON_WALLET_CODE_HASH = 'a760d629d5343e76d045017d9dc216fc8a307a8377815feb2b0a5c490e733486';
+export const JETTON_MINTER_CODE_BOC = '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';
+export const JETTON_WALLET_CODE_BOC = 'te6cckECCgEAArgAART/APSkE/S88sgLAQIBYgIJA8TQ+JGONNMfMdcsILxqKMyW0z8x+gAwjhHXLCPe7L70kvI/4dM/MfoAMOLtRND6AAKgyAH6As7J7VTg1ywgvGoozOMC1ywgfFP1LOMC1ywiyvg95OMC1ywmm5CsZDHchA/y8AMGCALm7UTQAdM/+gD6UPpQ+gAG+gAg+kj6SDD4kiHHBZEwjjr4kvgqKMjPhCD6UhP6Usl4KVQSQsjPg8sEz4WgzMz5FoT3sBOAC1AE1yTIz4oAQM4Sy/fPUMcF8uBK4lEmoMgB+gLOye1UIZNbNFvjDSFukVvjDgQFAFLIz5HNi0JyJs8LP1AF+gIT+lQVzsnIz4UIE/pSAfoCcc8LaszJgBH7AABo+CdvEPiXofgvoHOBBAKCEAlmAYBw+De2CXL7AsjPhQgS+lKCENUydtvPC47LP8mBAIL7AAH+0z/6APpI+lD0AfoAIPQEAW6RMJHR4iP6RDDy0U34l/iTcPg6I3Jx4wT4OSBugRi3IuMEIW6BHRNYA+MEUCOoJaBzgQMscPg8oAFw+DagAXD4NqBzgQQCghAJZgGAcPg3oLzysO1E0PoAIPpI+kgw+JIixwXy4ElTOL7yr1E4oQcAwMgB+gISzsntVPgqJsjPhCD6UhP6Usl4yM+QXjUUZhrLP1AI+gL6VBT6VFj6As7JyM+JiAFUdCXIz4PLBM+FoMzM+RaE97AEgAsn1yQ2Fc4Sy/eBFQ3PC3nMzMzJgFD7AADg+Jf4OSBugRCeWOMEcYEC8nD4OAFw+DaggQ/ncPg2oLzysO1E0PoAIPpI+kgw+JIixwXy4EkE0z/6APpQMFNRvvKvUVGhyAH6AhTOye1UyM+R73Zfess/WPoC+lL6VMnIz4WIEvpScc8LbszJgFD7AAAdoPYF2omh9AH0kfSQYfBV3qkGJg==';
+export const JETTON_MINTER_CODE_HASH = '6bf8f48ca97d3fd9c8e553344efe7af030c322459e2ee2197a052162f1961bfb';
+export const JETTON_WALLET_CODE_HASH = '7bfa53bce90ce26cd368ec2989eba2bd15d286104742f0e04659f485a03012ba';
 
 import {
   Address,
@@ -31,7 +34,7 @@ import {
   type StateInit,
 } from '@ton/core';
 
-const JETTON_MINT_OPCODE = 21;
+const JETTON_DEPLOY_OPCODE = 0x642b7d07;
 const JETTON_INTERNAL_TRANSFER_OPCODE = 0x178d4519;
 
 /** TON attached to the deploy message (covers minter storage + wallet deploy + gas; excess returns to admin). */
@@ -144,22 +147,25 @@ export interface JettonDeploy {
 export function buildJettonDeploy(params: JettonParams): JettonDeploy {
   const admin = Address.parse(params.admin);
   const content = buildJettonContent(params);
-  const walletCode = Cell.fromBase64(JETTON_WALLET_CODE_BOC);
   const minterCode = Cell.fromBase64(JETTON_MINTER_CODE_BOC);
 
-  // Minter data: total_supply=0, admin, content ref, wallet-code ref.
+  // Minter data (live KRNT master layout): total_supply=0, admin,
+  // content ref, 2 trailing zero bits. The wallet code is embedded in
+  // the minter code cell, so data carries no wallet-code ref.
   const data = beginCell()
     .storeCoins(0)
     .storeAddress(admin)
     .storeRef(content)
-    .storeRef(walletCode)
+    .storeUint(0, 2)
     .endCell();
 
   const stateInit: StateInit = { code: minterCode, data };
   const masterAddress = contractAddress(0, stateInit);
 
-  // Mint body: op 21, query_id, to=admin, wallet forward value, and a ref
-  // to the internal-transfer message the minter forwards to the wallet.
+  // Deploy body (op 0x642b7d07): query_id, admin, a ref to the
+  // internal-transfer message the minter forwards to the admin's jetton
+  // wallet (minting the initial supply), and the TON amount forwarded
+  // to that wallet. Same shape as the KRNT master's deploy transaction.
   const internalTransfer = beginCell()
     .storeUint(JETTON_INTERNAL_TRANSFER_OPCODE, 32)
     .storeUint(0, 64)
@@ -171,11 +177,11 @@ export function buildJettonDeploy(params: JettonParams): JettonDeploy {
     .endCell();
 
   const payload = beginCell()
-    .storeUint(JETTON_MINT_OPCODE, 32)
+    .storeUint(JETTON_DEPLOY_OPCODE, 32)
     .storeUint(0, 64)
     .storeAddress(admin)
-    .storeCoins(WALLET_FORWARD_VALUE)
     .storeRef(internalTransfer)
+    .storeCoins(WALLET_FORWARD_VALUE)
     .endCell();
 
   return {

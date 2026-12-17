@@ -1353,9 +1353,11 @@ button.dropdown:focus-visible,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 34px;
-  min-height: 28px;
-  padding: 6px 9px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 8px 10px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -1452,9 +1454,9 @@ button.dropdown:focus-visible,
 
 @media (max-width: 560px) {
   .segBtn {
-    min-width: 32px;
-    min-height: 27px;
-    padding: 5px 8px;
+    min-width: 38px;
+    min-height: 38px;
+    padding: 7px 9px;
     font-size: 11.5px;
   }
 }

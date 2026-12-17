@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAccount, useChainId, useDisconnect, useSwitchChain } from 'wagmi';
-import { useWeb3Modal } from '@web3modal/wagmi/react';
+import { openEvmWalletModal } from '@/lib/wallet/evmModal';
 import { getBalance } from '@wagmi/core';
 import { config } from '@/config';
 import type { Lang } from '@/lib/content';
@@ -82,7 +82,7 @@ export function useSwapEngine(lang: Lang = 'en', initialAmount = '100') {
   const evmChainId = useChainId();
   const { switchChain, isPending: switching } = useSwitchChain();
   const { disconnect: disconnectEvm } = useDisconnect();
-  const { open: openEvmModal } = useWeb3Modal();
+  const openEvmModal = openEvmWalletModal;
 
   const sellDef = CHAINS[sellChain];
   const buyDef = CHAINS[buyChain];

@@ -8,6 +8,7 @@ import {
   TRX_NATIVE,
   WBNB_ADDRESS,
   isPinnedToken,
+  pinnedTokenFor,
 } from './config';
 import type { ChainKey, TokenInfo } from './types';
 
@@ -24,7 +25,7 @@ function t(chain: ChainKey, address: string, symbol: string, name: string, decim
 /** Pinned-token entries for a chain, from config (empty when none pinned). */
 function pinnedEntries(chain: ChainKey): TokenInfo[] {
   return PINNED_TOKENS.filter((p) => p.chain === chain).map((p) =>
-    t(chain, p.address, p.symbol, p.name, p.decimals, { pinned: true }),
+    t(chain, p.address, p.symbol, p.name, p.decimals, { pinned: true, logoURI: p.logoURI }),
   );
 }
 
@@ -156,7 +157,9 @@ export function normalizeTokenList(chain: ChainKey, payload: unknown): TokenInfo
       symbol,
       name: String(o.name ?? symbol),
       decimals: Number.isFinite(decimals) ? decimals : CHAINS[chain].nativeDecimals,
-      logoURI: typeof o.logoURI === 'string' ? o.logoURI : typeof o.logo === 'string' ? o.logo : undefined,
+      logoURI: pinnedTokenFor(chain)?.address.toLowerCase() === address.toLowerCase()
+        ? pinnedTokenFor(chain)?.logoURI
+        : typeof o.logoURI === 'string' ? o.logoURI : typeof o.logo === 'string' ? o.logo : undefined,
       pinned: o.pinned === true,
     });
   }

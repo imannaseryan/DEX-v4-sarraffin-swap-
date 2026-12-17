@@ -40,6 +40,17 @@ export default function RootLayout({
               "(function(){try{var q=new URLSearchParams(location.search);var l=q.get('lang')||localStorage.getItem('sarraff-lang');var t=q.get('theme')||localStorage.getItem('sarraff-theme');var d=document.documentElement;if(l==='fa'||l==='en'||l==='ru'){d.lang=l;d.dir=l==='fa'?'rtl':'ltr';}if(t==='light'||t==='dark'){d.dataset.theme=t;}}catch(e){}})();",
           }}
         />
+        {/* Hydration watchdog: if React never mounts (a JS chunk failed
+            to load/parse — stale cache after a redeploy, older browser),
+            the SSR page looks fine but every button is dead. Reload once
+            with a cache-busting parameter; if it still has not mounted,
+            offer a visible reload button instead of a frozen page. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){setTimeout(function(){if(window.__sarraffHydrated)return;try{if(!sessionStorage.getItem('sarraff-hydration-retry')){sessionStorage.setItem('sarraff-hydration-retry','1');var u=new URL(location.href);u.searchParams.set('r',Date.now().toString(36));location.replace(u.toString());return;}}catch(e){}var b=document.createElement('button');b.type='button';b.textContent='Page did not finish loading — tap to reload';b.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;padding:14px;border-radius:14px;background:#10b981;color:#fff;font:600 15px system-ui,sans-serif;border:0;cursor:pointer';b.onclick=function(){location.reload()};document.body.appendChild(b);},6000);})();",
+          }}
+        />
         <Web3ModalProvider>{children}</Web3ModalProvider>
       </body>
     </html>
