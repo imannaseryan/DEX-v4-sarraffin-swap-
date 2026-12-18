@@ -232,6 +232,24 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // Canonical host: www.sarraff.in -> https://sarraff.in (301,
+    // path+query preserved). KRNT-pattern host rule; everything
+    // else falls through to ASSETS with CSP-hash logic intact.
+    if (url.hostname === "www.sarraff.in") {
+      const target = new URL(request.url);
+      target.protocol = "https:";
+      target.hostname = "sarraff.in";
+      target.port = "";
+      const headers = withSecurityHeaders(
+        new Response(null),
+        STRICT_CSP,
+        url.pathname
+      );
+      headers.set("Location", target.toString());
+      headers.set("Cache-Control", "public, max-age=3600");
+      return new Response(null, { status: 301, headers });
+    }
+
     if (request.method !== "GET" && request.method !== "HEAD") {
       const headers = withSecurityHeaders(
         new Response(null),
